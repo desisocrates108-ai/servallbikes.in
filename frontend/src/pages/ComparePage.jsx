@@ -9,14 +9,13 @@ const ROWS = [
     { key: "engine_cc", label: "Engine", fmt: (v) => v ? `${v} cc` : "—" },
     { key: "power_bhp", label: "Power", fmt: (v) => `${v} bhp` },
     { key: "torque_nm", label: "Torque", fmt: (v) => `${v} Nm` },
-    { key: "top_speed", label: "Top Speed", fmt: (v) => `${v} km/h` },
     { key: "mileage", label: "Mileage", fmt: (v) => v ? `${v} kmpl` : "—" },
     { key: "range_km", label: "Range", fmt: (v) => v ? `${v} km` : "—" },
     { key: "battery_kwh", label: "Battery", fmt: (v) => v ? `${v} kWh` : "—" },
     { key: "weight", label: "Weight", fmt: (v) => `${v} kg` },
     { key: "fuel_tank", label: "Fuel Tank", fmt: (v) => v ? `${v} L` : "—" },
     { key: "abs", label: "ABS", fmt: (v) => v ? "Yes" : "No" },
-    { key: "bluetooth", label: "Bluetooth", fmt: (v) => v ? "Yes" : "No" },
+    { key: "bluetooth", label: "Bluetooth", fmt: (v) => v ? "Yes" : "—" },
     { key: "rating", label: "Rating", fmt: (v) => `${v?.toFixed(1)} / 5` },
 ];
 

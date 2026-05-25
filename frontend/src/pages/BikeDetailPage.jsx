@@ -153,12 +153,11 @@ const BikeDetailPage = () => {
                         {isElectric && <SpecRow icon={Battery} label="Battery" value={`${bike.battery_kwh} kWh`} />}
                         <SpecRow icon={Gauge} label="Power" value={`${bike.power_bhp} bhp`} />
                         <SpecRow icon={Zap} label="Torque" value={`${bike.torque_nm} Nm`} />
-                        <SpecRow icon={Gauge} label="Top Speed" value={`${bike.top_speed} km/h`} />
                         {!isElectric && <SpecRow icon={Fuel} label="Mileage" value={`${bike.mileage} kmpl`} />}
                         {isElectric && <SpecRow icon={MapPin} label="Range" value={`${bike.range_km} km`} />}
                         <SpecRow icon={Bike} label="Weight" value={`${bike.weight} kg`} />
                         <SpecRow icon={ShieldCheck} label="ABS" value={bike.abs ? "Yes" : "No"} />
-                        <SpecRow icon={Bluetooth} label="Bluetooth" value={bike.bluetooth ? "Yes" : "No"} />
+                        {bike.bluetooth && <SpecRow icon={Bluetooth} label="Bluetooth" value="Yes" />}
                     </div>
 
                     <div className="mt-6">
