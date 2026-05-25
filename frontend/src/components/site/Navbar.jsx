@@ -49,15 +49,23 @@ const SubNav = () => {
             key: "bikes", label: "Bikes",
             cols: [
                 { title: "By Engine Size", links: [
-                    { l: "125cc+", to: "/bikes?subcategory=125cc%2B" },
-                    { l: "150cc+", to: "/bikes?subcategory=150cc%2B" },
-                    { l: "200cc+", to: "/bikes?subcategory=200cc%2B" },
-                    { l: "350cc & Above", to: "/bikes?subcategory=350cc%20%26%20Above" },
+                    { l: "125cc+ Commuter", to: "/bikes?subcategory=125cc%2B" },
+                    { l: "150cc+ Street", to: "/bikes?subcategory=150cc%2B" },
+                    { l: "200cc+ Sport", to: "/bikes?subcategory=200cc%2B" },
+                    { l: "350cc & Above Cruiser", to: "/bikes?subcategory=350cc%20%26%20Above" },
+                ]},
+                { title: "Popular Brands", links: [
+                    { l: "Royal Enfield", to: "/bikes?brand=Royal%20Enfield" },
+                    { l: "KTM", to: "/bikes?brand=KTM" },
+                    { l: "Bajaj", to: "/bikes?brand=Bajaj" },
+                    { l: "Yamaha", to: "/bikes?brand=Yamaha" },
+                    { l: "Honda", to: "/bikes?brand=Honda" },
                 ]},
                 { title: "Quick Links", links: [
                     { l: "All Motorcycles", to: "/bikes?category=Motorcycle" },
                     { l: "Featured Bikes", to: "/bikes?is_featured=true" },
                     { l: "Upcoming Bikes", to: "/bikes?is_upcoming=true" },
+                    { l: "Best Mileage", to: "/bikes?sort=rating" },
                 ]},
             ],
         },
@@ -65,20 +73,42 @@ const SubNav = () => {
             key: "scooters", label: "Scooters",
             cols: [
                 { title: "By Type", links: [
-                    { l: "110cc Scooty", to: "/bikes?subcategory=110cc%20Scooty" },
+                    { l: "110cc Family Scooty", to: "/bikes?subcategory=110cc%20Scooty" },
                     { l: "125cc Sport Scooty", to: "/bikes?subcategory=125cc%20Sport%20Scooty" },
+                    { l: "Electric Scooter", to: "/bikes?subcategory=Electric%20Scooter" },
+                ]},
+                { title: "Popular Brands", links: [
+                    { l: "Honda", to: "/bikes?category=Scooty%20%26%20EV&brand=Honda" },
+                    { l: "TVS", to: "/bikes?category=Scooty%20%26%20EV&brand=TVS" },
+                    { l: "Suzuki", to: "/bikes?category=Scooty%20%26%20EV&brand=Suzuki" },
+                    { l: "Yamaha", to: "/bikes?category=Scooty%20%26%20EV&brand=Yamaha" },
                 ]},
                 { title: "Quick Links", links: [
                     { l: "All Scooters", to: "/bikes?category=Scooty%20%26%20EV" },
+                    { l: "Best Mileage Scooters", to: "/bikes?category=Scooty%20%26%20EV&sort=rating" },
+                    { l: "Under ₹1L", to: "/bikes?category=Scooty%20%26%20EV&price_max=100000" },
                 ]},
             ],
         },
         {
             key: "electric", label: "Electric",
             cols: [
-                { title: "Electric Two-wheelers", links: [
-                    { l: "Electric Scooters", to: "/bikes?subcategory=Electric%20Scooter" },
+                { title: "By Type", links: [
                     { l: "All Electric", to: "/bikes?fuel_type=Electric" },
+                    { l: "Electric Scooters", to: "/bikes?subcategory=Electric%20Scooter" },
+                    { l: "Upcoming EVs", to: "/bikes?fuel_type=Electric&is_upcoming=true" },
+                ]},
+                { title: "EV Brands", links: [
+                    { l: "Ola Electric", to: "/bikes?brand=Ola%20Electric" },
+                    { l: "Ather", to: "/bikes?brand=Ather" },
+                    { l: "Ultraviolette", to: "/bikes?brand=Ultraviolette" },
+                    { l: "TVS Electric", to: "/bikes?fuel_type=Electric&brand=TVS" },
+                    { l: "Bajaj Chetak", to: "/bikes?fuel_type=Electric&brand=Bajaj" },
+                ]},
+                { title: "By Range", links: [
+                    { l: "Best Range (150+ km)", to: "/bikes?fuel_type=Electric&sort=rating" },
+                    { l: "Budget EVs (Under ₹1.5L)", to: "/bikes?fuel_type=Electric&price_max=150000" },
+                    { l: "Premium EVs", to: "/bikes?fuel_type=Electric&price_min=150000" },
                 ]},
             ],
         },
@@ -87,10 +117,17 @@ const SubNav = () => {
             key: "news", label: "News",
             cols: [
                 { title: "Categories", links: [
-                    { l: "Latest", to: "/news" },
-                    { l: "Reviews", to: "/news" },
-                    { l: "EV Trends", to: "/news" },
-                    { l: "Tips", to: "/news" },
+                    { l: "Latest Stories", to: "/news" },
+                    { l: "New Launches", to: "/news?category=Launches" },
+                    { l: "Bike Reviews", to: "/news?category=Reviews" },
+                    { l: "EV Trends", to: "/news?category=EV" },
+                    { l: "Riding Tips", to: "/news?category=Tips" },
+                    { l: "Industry News", to: "/news?category=News" },
+                ]},
+                { title: "Featured", links: [
+                    { l: "Editor's Picks", to: "/news" },
+                    { l: "Comparison Stories", to: "/news?category=Reviews" },
+                    { l: "Maintenance Guides", to: "/news?category=Tips" },
                 ]},
             ],
         },
@@ -99,17 +136,23 @@ const SubNav = () => {
             cols: [
                 { title: "Buyer Tools", links: [
                     { l: "EMI Calculator", to: "/emi" },
-                    { l: "Compare Bikes", to: "/compare" },
+                    { l: "Compare Bikes (up to 3)", to: "/compare" },
                     { l: "Branch Locator", to: "/dealers" },
+                ]},
+                { title: "Help Me Decide", links: [
+                    { l: "Bikes Under ₹1L", to: "/bikes?price_max=100000" },
+                    { l: "Best Value (Under ₹2L)", to: "/bikes?price_max=200000&sort=rating" },
+                    { l: "Premium Picks", to: "/bikes?price_min=300000" },
+                    { l: "Trending Now", to: "/bikes?sort=popularity" },
                 ]},
             ],
         },
     ];
 
     return (
-        <div ref={containerRef} className="border-t border-b border-[#e5e7eb] bg-white relative z-[60]" data-testid="subnav">
+        <div ref={containerRef} className="border-t border-b border-[#e5e7eb] bg-white" data-testid="subnav">
             <div className="container-x flex items-center justify-between h-11">
-                <nav className="flex items-center gap-1 lg:gap-2 overflow-x-auto no-scrollbar">
+                <nav className="flex items-center gap-1 lg:gap-2">
                     {items.map(it => (
                         <div key={it.key} className="relative">
                             {it.to ? (
@@ -132,7 +175,7 @@ const SubNav = () => {
                             )}
 
                             {openKey === it.key && it.cols && (
-                                <div className="absolute top-full left-0 mt-1 min-w-[360px] bg-white border border-[#e5e7eb] rounded-2xl shadow-2xl p-5 grid grid-cols-2 gap-5 z-[70]"
+                                <div className={`absolute top-full left-0 mt-1 bg-white border border-[#e5e7eb] rounded-2xl shadow-2xl p-5 grid gap-5 z-[70] ${it.cols.length >= 3 ? "min-w-[560px] grid-cols-3" : "min-w-[360px] grid-cols-2"}`}
                                     data-testid={`subnav-dropdown-${it.key}`}>
                                     {it.cols.map((col, idx) => (
                                         <div key={idx}>

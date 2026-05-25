@@ -1,13 +1,21 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Calendar, User } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { User } from "lucide-react";
 import api from "@/lib/api";
 
 const CATS = ["All", "Launches", "Reviews", "News", "Tips", "EV"];
 
 const NewsPage = () => {
     const [news, setNews] = useState([]);
-    const [cat, setCat] = useState("All");
+    const [params, setParams] = useSearchParams();
+    const cat = params.get("category") || "All";
+
+    const setCat = (c) => {
+        const next = new URLSearchParams(params);
+        if (c === "All") next.delete("category");
+        else next.set("category", c);
+        setParams(next);
+    };
 
     useEffect(() => {
         const q = cat === "All" ? "" : `?category=${encodeURIComponent(cat)}`;
