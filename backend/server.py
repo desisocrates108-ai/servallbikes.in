@@ -165,7 +165,8 @@ class DealerIn(BaseModel):
 
 class VideoIn(BaseModel):
     title: str
-    youtube_url: str
+    youtube_url: str = ""
+    video_url: str = ""  # direct MP4 URL for reels auto-play
     thumbnail: str = ""
     is_active: bool = True
     section: str = "reels"  # hero | reels

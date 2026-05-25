@@ -331,17 +331,23 @@ def get_default_settings():
 
 
 def get_seed_videos():
+    # Public CDN sample MP4s (royalty-free Mixkit). Admin can replace via UI.
+    samples = [
+        ("Urban Riding Reel", "https://assets.mixkit.co/videos/4099/4099-720.mp4"),
+        ("Highway Cruise", "https://assets.mixkit.co/videos/2784/2784-720.mp4"),
+        ("Scooter City Life", "https://assets.mixkit.co/videos/2810/2810-720.mp4"),
+        ("Sport Bike Ride", "https://assets.mixkit.co/videos/1190/1190-720.mp4"),
+    ]
     return [
-        {"id": str(uuid.uuid4()), "title": "Royal Enfield Classic 350 Review", "youtube_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-         "thumbnail": "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-         "is_active": True, "section": "reels", "created_at": now_iso()},
-        {"id": str(uuid.uuid4()), "title": "KTM Duke 390 First Ride", "youtube_url": "https://www.youtube.com/watch?v=oHg5SJYRHA0",
-         "thumbnail": "https://img.youtube.com/vi/oHg5SJYRHA0/maxresdefault.jpg",
-         "is_active": True, "section": "reels", "created_at": now_iso()},
-        {"id": str(uuid.uuid4()), "title": "Ola S1 Pro Range Test", "youtube_url": "https://www.youtube.com/watch?v=L_jWHffIx5E",
-         "thumbnail": "https://img.youtube.com/vi/L_jWHffIx5E/maxresdefault.jpg",
-         "is_active": True, "section": "reels", "created_at": now_iso()},
-        {"id": str(uuid.uuid4()), "title": "Honda Activa 6G vs TVS Jupiter", "youtube_url": "https://www.youtube.com/watch?v=fJ9rUzIMcZQ",
-         "thumbnail": "https://img.youtube.com/vi/fJ9rUzIMcZQ/maxresdefault.jpg",
-         "is_active": True, "section": "reels", "created_at": now_iso()},
+        {
+            "id": str(uuid.uuid4()),
+            "title": title,
+            "youtube_url": "",
+            "video_url": url,
+            "thumbnail": "",
+            "is_active": True,
+            "section": "reels",
+            "created_at": now_iso(),
+        }
+        for title, url in samples
     ]

@@ -451,7 +451,7 @@ const ManageDealers = () => {
 };
 
 /* ===== Manage Videos ===== */
-const emptyVideo = { title: "", youtube_url: "", thumbnail: "", is_active: true, section: "reels" };
+const emptyVideo = { title: "", video_url: "", thumbnail: "", is_active: true, section: "reels" };
 const ManageVideos = () => {
     const { settings, reload } = useSettings();
     const [items, setItems] = useState([]);
@@ -508,11 +508,11 @@ const ManageVideos = () => {
                     <tbody>
                         {items.map(v => (
                             <tr key={v.id} className="border-t border-[#e5e7eb]">
-                                <td className="p-3 font-medium"><a href={v.youtube_url} target="_blank" rel="noreferrer" className="hover:text-[#ED1C24]">{v.title}</a></td>
+                                <td className="p-3 font-medium"><a href={v.video_url || v.youtube_url} target="_blank" rel="noreferrer" className="hover:text-[#ED1C24]">{v.title}</a></td>
                                 <td className="p-3"><span className="chip text-[10px]">{v.section}</span></td>
                                 <td className="p-3">{v.is_active ? <Check size={14} className="text-[#10B981]" /> : <X size={14} className="text-[#7a7a84]" />}</td>
                                 <td className="p-3 text-right">
-                                    <button onClick={() => { setForm(v); setEdit(v); setOpen(true); }} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Pencil size={14} /></button>
+                                    <button onClick={() => { setForm({ ...emptyVideo, ...v }); setEdit(v); setOpen(true); }} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Pencil size={14} /></button>
                                     <button onClick={() => remove(v)} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Trash2 size={14} /></button>
                                 </td>
                             </tr>
@@ -524,12 +524,13 @@ const ManageVideos = () => {
             <Modal open={open} onClose={() => setOpen(false)} title={edit ? "Edit Video" : "Add Video"}>
                 <div className="space-y-3">
                     <TextField label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
-                    <TextField label="YouTube URL" value={form.youtube_url} onChange={(v) => setForm({ ...form, youtube_url: v })} placeholder="https://www.youtube.com/watch?v=…" />
-                    <TextField label="Thumbnail (optional, auto if blank)" value={form.thumbnail} onChange={(v) => setForm({ ...form, thumbnail: v })} />
+                    <TextField label="Video URL (direct MP4)" value={form.video_url} onChange={(v) => setForm({ ...form, video_url: v })} placeholder="https://your-cdn.com/reel.mp4" />
+                    <p className="text-xs text-[#7a7a84] -mt-1">Paste a direct .mp4 link from your CDN (Cloudinary, Bunny, S3, Drive direct link). This plays as an auto-looping silent reel on the homepage.</p>
+                    <TextField label="Poster Image (optional)" value={form.thumbnail} onChange={(v) => setForm({ ...form, thumbnail: v })} placeholder="https://…/poster.jpg" />
                     <div>
                         <label className="label">Section</label>
                         <select className="input" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>
-                            <option value="reels">Reels</option>
+                            <option value="reels">Reels (homepage)</option>
                             <option value="hero">Hero</option>
                         </select>
                     </div>

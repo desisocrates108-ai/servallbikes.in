@@ -159,7 +159,7 @@ const Navbar = () => {
     };
 
     return (
-        <header className="sticky top-0 z-50 bg-white" data-testid="site-navbar">
+        <header className="sticky top-0 z-[100] bg-white" data-testid="site-navbar">
             <TopTicker />
 
             {/* Main row */}

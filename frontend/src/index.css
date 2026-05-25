@@ -351,6 +351,10 @@ html, body {
     pointer-events: none;
     z-index: 0;
 }
+.hero-glow > * {
+    position: relative;
+    z-index: 1;
+}
 
 /* Top ticker animation */
 @keyframes marquee {
