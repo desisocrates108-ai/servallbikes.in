@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Menu, X, ChevronDown, User, LogOut, Shield, Search, Heart, MapPin, Bike } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useSettings } from "@/contexts/SettingsContext";
 
 const TopTicker = () => (
     <div className="bg-[#0f0f12] text-white text-[11px] tracking-[0.08em] uppercase font-medium" data-testid="top-ticker">
@@ -24,8 +23,27 @@ const TopTicker = () => (
 );
 
 const SubNav = () => {
-    const [open, setOpen] = useState(null);
-    const close = () => setOpen(null);
+    const [openKey, setOpenKey] = useState(null);
+    const containerRef = useRef(null);
+
+    // Close on outside click
+    useEffect(() => {
+        const handler = (e) => {
+            if (containerRef.current && !containerRef.current.contains(e.target)) {
+                setOpenKey(null);
+            }
+        };
+        document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, []);
+
+    // Close on Escape
+    useEffect(() => {
+        const handler = (e) => { if (e.key === "Escape") setOpenKey(null); };
+        document.addEventListener("keydown", handler);
+        return () => document.removeEventListener("keydown", handler);
+    }, []);
+
     const items = [
         {
             key: "bikes", label: "Bikes",
@@ -64,9 +82,7 @@ const SubNav = () => {
                 ]},
             ],
         },
-        {
-            key: "compare", label: "Compare", to: "/compare",
-        },
+        { key: "compare", label: "Compare", to: "/compare" },
         {
             key: "news", label: "News",
             cols: [
@@ -91,32 +107,43 @@ const SubNav = () => {
     ];
 
     return (
-        <div className="border-t border-b border-[#e5e7eb] bg-white" data-testid="subnav">
+        <div ref={containerRef} className="border-t border-b border-[#e5e7eb] bg-white relative z-[60]" data-testid="subnav">
             <div className="container-x flex items-center justify-between h-11">
                 <nav className="flex items-center gap-1 lg:gap-2 overflow-x-auto no-scrollbar">
                     {items.map(it => (
-                        <div key={it.key} className="relative"
-                            onMouseEnter={() => it.cols && setOpen(it.key)}
-                            onMouseLeave={close}>
+                        <div key={it.key} className="relative">
                             {it.to ? (
                                 <NavLink to={it.to}
+                                    onClick={() => setOpenKey(null)}
                                     className={({ isActive }) => `flex items-center gap-1 px-3 lg:px-4 h-11 text-[13px] font-heading font-semibold whitespace-nowrap transition-colors ${isActive ? "text-[#ED1C24]" : "text-[#0f0f12] hover:text-[#ED1C24]"}`}
                                     data-testid={`subnav-${it.key}`}>
                                     {it.label}
                                 </NavLink>
                             ) : (
-                                <button className="flex items-center gap-1 px-3 lg:px-4 h-11 text-[13px] font-heading font-semibold text-[#0f0f12] hover:text-[#ED1C24] whitespace-nowrap" data-testid={`subnav-${it.key}`}>
-                                    {it.label} <ChevronDown size={12} />
+                                <button
+                                    type="button"
+                                    onClick={() => setOpenKey(openKey === it.key ? null : it.key)}
+                                    aria-expanded={openKey === it.key}
+                                    className={`flex items-center gap-1 px-3 lg:px-4 h-11 text-[13px] font-heading font-semibold whitespace-nowrap transition-colors ${openKey === it.key ? "text-[#ED1C24]" : "text-[#0f0f12] hover:text-[#ED1C24]"}`}
+                                    data-testid={`subnav-${it.key}`}>
+                                    {it.label}
+                                    <ChevronDown size={12} className={`transition-transform ${openKey === it.key ? "rotate-180" : ""}`} />
                                 </button>
                             )}
 
-                            {open === it.key && it.cols && (
-                                <div className="absolute top-full left-0 z-50 min-w-[360px] bg-white border border-[#e5e7eb] rounded-2xl shadow-2xl p-5 grid grid-cols-2 gap-5">
+                            {openKey === it.key && it.cols && (
+                                <div className="absolute top-full left-0 mt-1 min-w-[360px] bg-white border border-[#e5e7eb] rounded-2xl shadow-2xl p-5 grid grid-cols-2 gap-5 z-[70]"
+                                    data-testid={`subnav-dropdown-${it.key}`}>
                                     {it.cols.map((col, idx) => (
                                         <div key={idx}>
                                             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#ED1C24] mb-2">{col.title}</p>
                                             {col.links.map(lnk => (
-                                                <Link key={lnk.l} to={lnk.to} className="block py-1.5 text-sm font-heading font-medium text-[#0f0f12] hover:text-[#ED1C24]" data-testid={`subnav-link-${lnk.l.replace(/[^a-z0-9]/gi, '').toLowerCase()}`}>
+                                                <Link
+                                                    key={lnk.l}
+                                                    to={lnk.to}
+                                                    onClick={() => setOpenKey(null)}
+                                                    className="block py-1.5 text-sm font-heading font-medium text-[#0f0f12] hover:text-[#ED1C24]"
+                                                    data-testid={`subnav-link-${lnk.l.replace(/[^a-z0-9]/gi, '').toLowerCase()}`}>
                                                     {lnk.l}
                                                 </Link>
                                             ))}
@@ -141,9 +168,20 @@ const Navbar = () => {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [userOpen, setUserOpen] = useState(false);
     const [searchQ, setSearchQ] = useState("");
+    const userMenuRef = useRef(null);
     const { user, logout } = useAuth();
-    const { settings } = useSettings();
     const navigate = useNavigate();
+
+    // Close user dropdown on outside click
+    useEffect(() => {
+        const handler = (e) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+                setUserOpen(false);
+            }
+        };
+        if (userOpen) document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, [userOpen]);
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -175,7 +213,6 @@ const Navbar = () => {
                         </div>
                     </Link>
 
-                    {/* Search */}
                     <form onSubmit={handleSearch} className="flex-1 max-w-2xl hidden md:block" data-testid="navbar-search-form">
                         <div className="relative">
                             <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7a7a84]" />
@@ -190,7 +227,6 @@ const Navbar = () => {
                         </div>
                     </form>
 
-                    {/* Right actions */}
                     <div className="flex items-center gap-2 ml-auto">
                         <button className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-full hover:bg-[#f3f4f6] text-sm font-heading font-semibold" data-testid="navbar-location">
                             <MapPin size={14} className="text-[#ED1C24]" />
@@ -211,7 +247,7 @@ const Navbar = () => {
                                         <Shield size={14} /> Admin
                                     </Link>
                                 )}
-                                <div className="relative">
+                                <div ref={userMenuRef} className="relative">
                                     <button onClick={() => setUserOpen(!userOpen)} className="w-10 h-10 rounded-full bg-[#ED1C24] text-white font-bold flex items-center justify-center text-sm hover:bg-[#C0151B] transition-colors" data-testid="navbar-user-menu">
                                         {user.name?.[0]?.toUpperCase() || "U"}
                                     </button>
@@ -253,12 +289,10 @@ const Navbar = () => {
                 </div>
             </div>
 
-            {/* Sub-nav (desktop) */}
             <div className="hidden md:block">
                 <SubNav />
             </div>
 
-            {/* Mobile menu */}
             {mobileOpen && (
                 <div className="md:hidden border-b border-[#e5e7eb] bg-white" data-testid="nav-mobile-menu">
                     <div className="container-x py-4 flex flex-col gap-1">
