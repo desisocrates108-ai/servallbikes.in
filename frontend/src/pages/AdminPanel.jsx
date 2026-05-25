@@ -1,0 +1,734 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Routes, Route, NavLink, useNavigate, Navigate, Link } from "react-router-dom";
+import { LayoutDashboard, Bike, Newspaper, MapPin, Video, Inbox, Settings as SettingsIcon, Plus, Pencil, Trash2, Download, LogOut, X, Check } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSettings } from "@/contexts/SettingsContext";
+import api, { formatPrice } from "@/lib/api";
+import { toast } from "sonner";
+
+/* ===== Sidebar ===== */
+const Sidebar = () => {
+    const { logout } = useAuth();
+    const nav = useNavigate();
+    const cls = ({ isActive }) =>
+        `flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors
+            ${isActive ? "bg-[#ED1C24] text-white" : "text-[#0f0f12] hover:bg-[#fff5f5] hover:text-[#ED1C24]"}`;
+
+    return (
+        <aside className="w-64 bg-white border-r border-[#e5e7eb] min-h-screen p-5 flex flex-col">
+            <Link to="/" className="flex items-center gap-2 mb-8">
+                <div className="w-9 h-9 rounded-lg bg-[#ED1C24] flex items-center justify-center text-white font-display font-black">S</div>
+                <div>
+                    <p className="font-display font-bold leading-tight">SERVALL</p>
+                    <p className="text-[10px] text-[#7a7a84] uppercase tracking-widest">Admin Panel</p>
+                </div>
+            </Link>
+            <nav className="flex flex-col gap-1">
+                <NavLink to="/admin" end className={cls} data-testid="admin-nav-dashboard"><LayoutDashboard size={16} /> Dashboard</NavLink>
+                <NavLink to="/admin/bikes" className={cls} data-testid="admin-nav-bikes"><Bike size={16} /> Manage Bikes</NavLink>
+                <NavLink to="/admin/news" className={cls} data-testid="admin-nav-news"><Newspaper size={16} /> Manage News</NavLink>
+                <NavLink to="/admin/dealers" className={cls} data-testid="admin-nav-dealers"><MapPin size={16} /> Manage Branches</NavLink>
+                <NavLink to="/admin/videos" className={cls} data-testid="admin-nav-videos"><Video size={16} /> Manage Videos</NavLink>
+                <NavLink to="/admin/leads" className={cls} data-testid="admin-nav-leads"><Inbox size={16} /> Leads</NavLink>
+                <NavLink to="/admin/settings" className={cls} data-testid="admin-nav-settings"><SettingsIcon size={16} /> Settings</NavLink>
+            </nav>
+            <div className="mt-auto pt-5 border-t border-[#e5e7eb]">
+                <button onClick={() => { logout(); nav("/"); }} className="flex items-center gap-2 text-sm text-[#ED1C24] font-semibold" data-testid="admin-logout">
+                    <LogOut size={14} /> Logout
+                </button>
+            </div>
+        </aside>
+    );
+};
+
+/* ===== Dashboard ===== */
+const Dashboard = () => {
+    const [stats, setStats] = useState(null);
+    useEffect(() => { api.get("/admin/stats").then(r => setStats(r.data)); }, []);
+    if (!stats) return <p className="text-[#7a7a84]">Loading…</p>;
+    const cards = [
+        { label: "Total Bikes", value: stats.total_bikes, color: "from-[#ED1C24] to-[#C0151B]" },
+        { label: "Featured", value: stats.featured_bikes, color: "from-[#0f0f12] to-[#2a2a2e]" },
+        { label: "Upcoming", value: stats.upcoming_bikes, color: "from-[#10B981] to-[#0e9d6e]" },
+        { label: "News Articles", value: stats.total_news, color: "from-[#F59E0B] to-[#d18602]" },
+        { label: "Branches", value: stats.total_dealers, color: "from-[#3B82F6] to-[#2563EB]" },
+        { label: "Videos", value: stats.total_videos, color: "from-[#8B5CF6] to-[#6D28D9]" },
+        { label: "Leads", value: stats.total_leads, color: "from-[#EC4899] to-[#BE185D]" },
+        { label: "Users", value: stats.total_users, color: "from-[#0f0f12] to-[#4a4a52]" },
+    ];
+    return (
+        <div data-testid="admin-dashboard">
+            <h1 className="font-display font-bold text-3xl mb-6">Dashboard</h1>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {cards.map(c => (
+                    <div key={c.label} className={`rounded-2xl p-5 text-white bg-gradient-to-br ${c.color}`}>
+                        <p className="text-xs uppercase font-display font-bold tracking-wider opacity-80">{c.label}</p>
+                        <p className="font-display font-black text-4xl mt-2" data-testid={`stat-${c.label.replace(/\s/g, '-').toLowerCase()}`}>{c.value}</p>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+/* ===== Reusable Modal ===== */
+const Modal = ({ open, onClose, title, children, wide }) => {
+    if (!open) return null;
+    return (
+        <div onClick={onClose} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+            <div onClick={(e) => e.stopPropagation()} className={`bg-white rounded-2xl w-full ${wide ? "max-w-3xl" : "max-w-xl"} max-h-[90vh] overflow-y-auto`}>
+                <div className="flex items-center justify-between p-5 border-b border-[#e5e7eb] sticky top-0 bg-white">
+                    <h3 className="font-display font-bold text-lg">{title}</h3>
+                    <button onClick={onClose} className="p-1 hover:bg-[#fafafa] rounded"><X size={18} /></button>
+                </div>
+                <div className="p-5">{children}</div>
+            </div>
+        </div>
+    );
+};
+
+const TextField = ({ label, value, onChange, type = "text", ...rest }) => (
+    <div>
+        <label className="label">{label}</label>
+        <input type={type} className="input" value={value ?? ""} onChange={(e) => onChange(type === "number" ? (parseFloat(e.target.value) || 0) : e.target.value)} {...rest} />
+    </div>
+);
+
+const Toggle = ({ label, checked, onChange }) => (
+    <label className="flex items-center justify-between p-3 rounded-lg border border-[#e5e7eb] cursor-pointer">
+        <span className="text-sm font-medium">{label}</span>
+        <button type="button" onClick={() => onChange(!checked)} className={`w-10 h-6 rounded-full transition-colors ${checked ? "bg-[#ED1C24]" : "bg-[#e5e7eb]"}`}>
+            <span className={`block w-5 h-5 rounded-full bg-white transition-transform translate-y-0.5 ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+        </button>
+    </label>
+);
+
+/* ===== Manage Bikes ===== */
+const SUBS_BY_CAT = {
+    "Scooty & EV": ["110cc Scooty", "125cc Sport Scooty", "Electric Scooter"],
+    "Motorcycle": ["125cc+", "150cc+", "200cc+", "350cc & Above"],
+};
+const emptyBike = {
+    name: "", brand: "", category: "Motorcycle", subcategory: "150cc+",
+    fuel_type: "Petrol", engine_cc: 0, price_min: 0, price_max: 0,
+    image: "", images: [], colors: [], power_bhp: 0, torque_nm: 0,
+    top_speed: 0, mileage: 0, fuel_tank: 0, weight: 0,
+    abs: false, bluetooth: false, battery_kwh: 0, range_km: 0,
+    is_featured: false, is_upcoming: false, rating: 4.0, popularity: 50,
+    description: "", pros: [], cons: [], youtube_url: "",
+};
+
+const ManageBikes = () => {
+    const [bikes, setBikes] = useState([]);
+    const [open, setOpen] = useState(false);
+    const [edit, setEdit] = useState(null);
+    const [form, setForm] = useState(emptyBike);
+    const [search, setSearch] = useState("");
+
+    const load = () => api.get("/bikes?limit=500").then(r => setBikes(r.data.items || []));
+    useEffect(() => { load(); }, []);
+
+    const openCreate = () => { setForm(emptyBike); setEdit(null); setOpen(true); };
+    const openEdit = (b) => {
+        setForm({ ...emptyBike, ...b });
+        setEdit(b);
+        setOpen(true);
+    };
+
+    const save = async () => {
+        try {
+            const body = {
+                ...form,
+                images: typeof form.images === "string" ? form.images.split(",").map(s => s.trim()).filter(Boolean) : form.images,
+                colors: typeof form.colors === "string" ? form.colors.split(",").map(s => s.trim()).filter(Boolean) : form.colors,
+                pros: typeof form.pros === "string" ? form.pros.split("\n").map(s => s.trim()).filter(Boolean) : form.pros,
+                cons: typeof form.cons === "string" ? form.cons.split("\n").map(s => s.trim()).filter(Boolean) : form.cons,
+            };
+            if (edit) await api.put(`/admin/bikes/${edit.id}`, body);
+            else await api.post("/admin/bikes", body);
+            toast.success(edit ? "Bike updated" : "Bike added");
+            setOpen(false);
+            load();
+        } catch (e) {
+            toast.error(e.response?.data?.detail || "Failed");
+        }
+    };
+
+    const remove = async (b) => {
+        if (!window.confirm(`Delete ${b.name}?`)) return;
+        await api.delete(`/admin/bikes/${b.id}`);
+        toast.success("Deleted");
+        load();
+    };
+
+    const filtered = bikes.filter(b =>
+        !search || (b.name + " " + b.brand).toLowerCase().includes(search.toLowerCase())
+    );
+
+    return (
+        <div data-testid="admin-bikes-page">
+            <div className="flex items-center justify-between mb-5">
+                <h1 className="font-display font-bold text-3xl">Manage Bikes</h1>
+                <button onClick={openCreate} className="btn btn-primary btn-sm" data-testid="admin-add-bike"><Plus size={14} /> Add Bike</button>
+            </div>
+            <input className="input mb-4" placeholder="Search by name or brand…" value={search} onChange={(e) => setSearch(e.target.value)} data-testid="admin-bikes-search" />
+
+            <div className="bike-card overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-[#fafafa]">
+                        <tr className="text-left uppercase text-xs text-[#7a7a84]">
+                            <th className="p-3">Bike</th>
+                            <th className="p-3">Category</th>
+                            <th className="p-3">Price</th>
+                            <th className="p-3">Flags</th>
+                            <th className="p-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {filtered.map(b => (
+                            <tr key={b.id} className="border-t border-[#e5e7eb]" data-testid={`admin-bike-row-${b.id}`}>
+                                <td className="p-3">
+                                    <div className="flex items-center gap-3">
+                                        <img src={b.image} alt={b.name} className="w-12 h-12 rounded-lg object-cover" />
+                                        <div>
+                                            <p className="font-display font-bold">{b.name}</p>
+                                            <p className="text-xs text-[#7a7a84]">{b.brand}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="p-3">{b.subcategory}</td>
+                                <td className="p-3">{formatPrice(b.price_min)}</td>
+                                <td className="p-3">
+                                    {b.is_featured && <span className="chip chip-red text-[10px] mr-1">Featured</span>}
+                                    {b.is_upcoming && <span className="chip text-[10px]">Upcoming</span>}
+                                </td>
+                                <td className="p-3 text-right">
+                                    <button onClick={() => openEdit(b)} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded" data-testid={`admin-bike-edit-${b.id}`}><Pencil size={14} /></button>
+                                    <button onClick={() => remove(b)} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded" data-testid={`admin-bike-delete-${b.id}`}><Trash2 size={14} /></button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <Modal open={open} onClose={() => setOpen(false)} title={edit ? "Edit Bike" : "Add Bike"} wide>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <TextField label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+                    <TextField label="Brand" value={form.brand} onChange={(v) => setForm({ ...form, brand: v })} />
+
+                    <div>
+                        <label className="label">Category</label>
+                        <select className="input" value={form.category} onChange={(e) => {
+                            const cat = e.target.value;
+                            setForm({ ...form, category: cat, subcategory: SUBS_BY_CAT[cat][0] });
+                        }}>
+                            <option>Scooty & EV</option>
+                            <option>Motorcycle</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="label">Subcategory</label>
+                        <select className="input" value={form.subcategory} onChange={(e) => setForm({ ...form, subcategory: e.target.value })}>
+                            {(SUBS_BY_CAT[form.category] || []).map(s => <option key={s}>{s}</option>)}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="label">Fuel Type</label>
+                        <select className="input" value={form.fuel_type} onChange={(e) => setForm({ ...form, fuel_type: e.target.value })}>
+                            <option>Petrol</option>
+                            <option>Electric</option>
+                        </select>
+                    </div>
+                    <TextField label="Engine CC" type="number" value={form.engine_cc} onChange={(v) => setForm({ ...form, engine_cc: v })} />
+
+                    <TextField label="Price Min (₹)" type="number" value={form.price_min} onChange={(v) => setForm({ ...form, price_min: v })} />
+                    <TextField label="Price Max (₹)" type="number" value={form.price_max} onChange={(v) => setForm({ ...form, price_max: v })} />
+
+                    <div className="md:col-span-2">
+                        <TextField label="Main Image URL" value={form.image} onChange={(v) => setForm({ ...form, image: v })} />
+                    </div>
+                    <div className="md:col-span-2">
+                        <label className="label">Additional Images (comma-separated)</label>
+                        <input className="input" value={Array.isArray(form.images) ? form.images.join(", ") : form.images} onChange={(e) => setForm({ ...form, images: e.target.value })} />
+                    </div>
+                    <div className="md:col-span-2">
+                        <label className="label">Colors (comma-separated)</label>
+                        <input className="input" value={Array.isArray(form.colors) ? form.colors.join(", ") : form.colors} onChange={(e) => setForm({ ...form, colors: e.target.value })} />
+                    </div>
+
+                    <TextField label="Power (bhp)" type="number" value={form.power_bhp} onChange={(v) => setForm({ ...form, power_bhp: v })} />
+                    <TextField label="Torque (Nm)" type="number" value={form.torque_nm} onChange={(v) => setForm({ ...form, torque_nm: v })} />
+                    <TextField label="Top Speed (km/h)" type="number" value={form.top_speed} onChange={(v) => setForm({ ...form, top_speed: v })} />
+                    <TextField label="Mileage (kmpl)" type="number" value={form.mileage} onChange={(v) => setForm({ ...form, mileage: v })} />
+                    <TextField label="Fuel Tank (L)" type="number" value={form.fuel_tank} onChange={(v) => setForm({ ...form, fuel_tank: v })} />
+                    <TextField label="Weight (kg)" type="number" value={form.weight} onChange={(v) => setForm({ ...form, weight: v })} />
+                    <TextField label="Battery (kWh)" type="number" value={form.battery_kwh} onChange={(v) => setForm({ ...form, battery_kwh: v })} />
+                    <TextField label="Range (km)" type="number" value={form.range_km} onChange={(v) => setForm({ ...form, range_km: v })} />
+                    <TextField label="Rating (0-5)" type="number" value={form.rating} onChange={(v) => setForm({ ...form, rating: v })} />
+                    <TextField label="Popularity (0-100)" type="number" value={form.popularity} onChange={(v) => setForm({ ...form, popularity: v })} />
+
+                    <div className="md:col-span-2">
+                        <TextField label="YouTube URL (per-bike video, shown on detail page)" value={form.youtube_url} onChange={(v) => setForm({ ...form, youtube_url: v })} placeholder="https://www.youtube.com/watch?v=…" />
+                    </div>
+
+                    <Toggle label="ABS" checked={form.abs} onChange={(v) => setForm({ ...form, abs: v })} />
+                    <Toggle label="Bluetooth" checked={form.bluetooth} onChange={(v) => setForm({ ...form, bluetooth: v })} />
+                    <Toggle label="Featured" checked={form.is_featured} onChange={(v) => setForm({ ...form, is_featured: v })} />
+                    <Toggle label="Upcoming" checked={form.is_upcoming} onChange={(v) => setForm({ ...form, is_upcoming: v })} />
+
+                    <div className="md:col-span-2">
+                        <label className="label">Description</label>
+                        <textarea className="input" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                    </div>
+                    <div>
+                        <label className="label">Pros (one per line)</label>
+                        <textarea className="input" rows={3} value={Array.isArray(form.pros) ? form.pros.join("\n") : form.pros} onChange={(e) => setForm({ ...form, pros: e.target.value })} />
+                    </div>
+                    <div>
+                        <label className="label">Cons (one per line)</label>
+                        <textarea className="input" rows={3} value={Array.isArray(form.cons) ? form.cons.join("\n") : form.cons} onChange={(e) => setForm({ ...form, cons: e.target.value })} />
+                    </div>
+                </div>
+                <div className="mt-5 flex justify-end gap-2">
+                    <button onClick={() => setOpen(false)} className="btn btn-white btn-sm">Cancel</button>
+                    <button onClick={save} className="btn btn-primary btn-sm" data-testid="admin-save-bike">{edit ? "Save Changes" : "Add Bike"}</button>
+                </div>
+            </Modal>
+        </div>
+    );
+};
+
+/* ===== Manage News ===== */
+const emptyNews = { title: "", slug: "", category: "News", image: "", excerpt: "", content: "", author: "Servall Team" };
+const ManageNews = () => {
+    const [items, setItems] = useState([]);
+    const [open, setOpen] = useState(false);
+    const [edit, setEdit] = useState(null);
+    const [form, setForm] = useState(emptyNews);
+    const load = () => api.get("/news?limit=200").then(r => setItems(r.data || []));
+    useEffect(() => { load(); }, []);
+
+    const save = async () => {
+        try {
+            if (edit) await api.put(`/admin/news/${edit.id}`, form);
+            else await api.post("/admin/news", form);
+            toast.success(edit ? "Article updated" : "Article added");
+            setOpen(false); load();
+        } catch (e) { toast.error("Failed"); }
+    };
+
+    const remove = async (n) => {
+        if (!window.confirm(`Delete "${n.title}"?`)) return;
+        await api.delete(`/admin/news/${n.id}`);
+        toast.success("Deleted"); load();
+    };
+
+    return (
+        <div data-testid="admin-news-page">
+            <div className="flex items-center justify-between mb-5">
+                <h1 className="font-display font-bold text-3xl">Manage News</h1>
+                <button onClick={() => { setForm(emptyNews); setEdit(null); setOpen(true); }} className="btn btn-primary btn-sm"><Plus size={14} /> Add Article</button>
+            </div>
+            <div className="bike-card overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-[#fafafa]"><tr className="text-left uppercase text-xs text-[#7a7a84]"><th className="p-3">Title</th><th className="p-3">Category</th><th className="p-3">Author</th><th className="p-3"></th></tr></thead>
+                    <tbody>
+                        {items.map(n => (
+                            <tr key={n.id} className="border-t border-[#e5e7eb]">
+                                <td className="p-3 font-medium">{n.title}</td>
+                                <td className="p-3"><span className="chip chip-red text-[10px]">{n.category}</span></td>
+                                <td className="p-3">{n.author}</td>
+                                <td className="p-3 text-right">
+                                    <button onClick={() => { setForm(n); setEdit(n); setOpen(true); }} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Pencil size={14} /></button>
+                                    <button onClick={() => remove(n)} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Trash2 size={14} /></button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <Modal open={open} onClose={() => setOpen(false)} title={edit ? "Edit Article" : "Add Article"} wide>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <TextField label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
+                    <TextField label="Slug (optional)" value={form.slug} onChange={(v) => setForm({ ...form, slug: v })} />
+                    <div>
+                        <label className="label">Category</label>
+                        <select className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                            <option>News</option><option>Reviews</option><option>Tips</option><option>EV</option><option>Launches</option>
+                        </select>
+                    </div>
+                    <TextField label="Author" value={form.author} onChange={(v) => setForm({ ...form, author: v })} />
+                    <div className="md:col-span-2"><TextField label="Image URL" value={form.image} onChange={(v) => setForm({ ...form, image: v })} /></div>
+                    <div className="md:col-span-2">
+                        <label className="label">Excerpt</label>
+                        <textarea className="input" rows={2} value={form.excerpt} onChange={(e) => setForm({ ...form, excerpt: e.target.value })} />
+                    </div>
+                    <div className="md:col-span-2">
+                        <label className="label">Content</label>
+                        <textarea className="input" rows={6} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
+                    </div>
+                </div>
+                <div className="mt-5 flex justify-end gap-2">
+                    <button onClick={() => setOpen(false)} className="btn btn-white btn-sm">Cancel</button>
+                    <button onClick={save} className="btn btn-primary btn-sm">Save</button>
+                </div>
+            </Modal>
+        </div>
+    );
+};
+
+/* ===== Manage Dealers ===== */
+const emptyDealer = { name: "", brand: "", city: "", address: "", phone: "", email: "", lat: 0, lng: 0, working_hours: "Mon-Sat 10AM - 8PM" };
+const ManageDealers = () => {
+    const [items, setItems] = useState([]);
+    const [open, setOpen] = useState(false);
+    const [edit, setEdit] = useState(null);
+    const [form, setForm] = useState(emptyDealer);
+    const load = () => api.get("/dealers").then(r => setItems(r.data || []));
+    useEffect(() => { load(); }, []);
+
+    const save = async () => {
+        try {
+            if (edit) await api.put(`/admin/dealers/${edit.id}`, form);
+            else await api.post("/admin/dealers", form);
+            toast.success(edit ? "Branch updated" : "Branch added");
+            setOpen(false); load();
+        } catch (e) { toast.error("Failed"); }
+    };
+
+    const remove = async (d) => {
+        if (!window.confirm(`Delete ${d.name}?`)) return;
+        await api.delete(`/admin/dealers/${d.id}`);
+        toast.success("Deleted"); load();
+    };
+
+    return (
+        <div data-testid="admin-dealers-page">
+            <div className="flex items-center justify-between mb-5">
+                <h1 className="font-display font-bold text-3xl">Manage Branches</h1>
+                <button onClick={() => { setForm(emptyDealer); setEdit(null); setOpen(true); }} className="btn btn-primary btn-sm"><Plus size={14} /> Add Branch</button>
+            </div>
+            <div className="bike-card overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-[#fafafa]"><tr className="text-left uppercase text-xs text-[#7a7a84]"><th className="p-3">Branch</th><th className="p-3">Brand</th><th className="p-3">City</th><th className="p-3">Phone</th><th className="p-3"></th></tr></thead>
+                    <tbody>
+                        {items.map(d => (
+                            <tr key={d.id} className="border-t border-[#e5e7eb]">
+                                <td className="p-3 font-medium">{d.name}</td>
+                                <td className="p-3"><span className="chip chip-brand text-[10px]">{d.brand}</span></td>
+                                <td className="p-3">{d.city}</td>
+                                <td className="p-3">{d.phone}</td>
+                                <td className="p-3 text-right">
+                                    <button onClick={() => { setForm(d); setEdit(d); setOpen(true); }} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Pencil size={14} /></button>
+                                    <button onClick={() => remove(d)} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Trash2 size={14} /></button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <Modal open={open} onClose={() => setOpen(false)} title={edit ? "Edit Branch" : "Add Branch"} wide>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <TextField label="Branch Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+                    <TextField label="Brand" value={form.brand} onChange={(v) => setForm({ ...form, brand: v })} />
+                    <TextField label="City" value={form.city} onChange={(v) => setForm({ ...form, city: v })} />
+                    <TextField label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+                    <div className="md:col-span-2"><TextField label="Email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} /></div>
+                    <div className="md:col-span-2"><TextField label="Address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} /></div>
+                    <TextField label="Latitude" type="number" value={form.lat} onChange={(v) => setForm({ ...form, lat: v })} />
+                    <TextField label="Longitude" type="number" value={form.lng} onChange={(v) => setForm({ ...form, lng: v })} />
+                    <div className="md:col-span-2"><TextField label="Working Hours" value={form.working_hours} onChange={(v) => setForm({ ...form, working_hours: v })} /></div>
+                </div>
+                <div className="mt-5 flex justify-end gap-2">
+                    <button onClick={() => setOpen(false)} className="btn btn-white btn-sm">Cancel</button>
+                    <button onClick={save} className="btn btn-primary btn-sm">Save</button>
+                </div>
+            </Modal>
+        </div>
+    );
+};
+
+/* ===== Manage Videos ===== */
+const emptyVideo = { title: "", youtube_url: "", thumbnail: "", is_active: true, section: "reels" };
+const ManageVideos = () => {
+    const { settings, reload } = useSettings();
+    const [items, setItems] = useState([]);
+    const [open, setOpen] = useState(false);
+    const [edit, setEdit] = useState(null);
+    const [form, setForm] = useState(emptyVideo);
+
+    const load = () => api.get("/videos").then(r => setItems(r.data || []));
+    useEffect(() => { load(); }, []);
+
+    const toggleGlobal = async (v) => {
+        await api.put("/admin/settings", { ...(settings || {}), live_videos_enabled: v });
+        await reload();
+        toast.success(`Videos ${v ? "enabled" : "disabled"}`);
+    };
+
+    const save = async () => {
+        try {
+            if (edit) await api.put(`/admin/videos/${edit.id}`, form);
+            else await api.post("/admin/videos", form);
+            toast.success(edit ? "Video updated" : "Video added");
+            setOpen(false); load();
+        } catch (e) { toast.error("Failed"); }
+    };
+
+    const remove = async (v) => {
+        if (!window.confirm(`Delete "${v.title}"?`)) return;
+        await api.delete(`/admin/videos/${v.id}`);
+        toast.success("Deleted"); load();
+    };
+
+    return (
+        <div data-testid="admin-videos-page">
+            <div className="flex items-center justify-between mb-5">
+                <h1 className="font-display font-bold text-3xl">Manage Videos</h1>
+                <button onClick={() => { setForm(emptyVideo); setEdit(null); setOpen(true); }} className="btn btn-primary btn-sm"><Plus size={14} /> Add Video</button>
+            </div>
+
+            <div className="bike-card p-4 mb-5 flex items-center justify-between">
+                <div>
+                    <p className="font-display font-bold">Live Videos Section</p>
+                    <p className="text-sm text-[#7a7a84]">Globally show or hide the Videos section on the homepage.</p>
+                </div>
+                <button onClick={() => toggleGlobal(!settings?.live_videos_enabled)}
+                    className={`w-14 h-8 rounded-full transition-colors ${settings?.live_videos_enabled ? "bg-[#10B981]" : "bg-[#e5e7eb]"}`}
+                    data-testid="videos-global-toggle">
+                    <span className={`block w-6 h-6 rounded-full bg-white shadow transition-transform translate-y-1 ${settings?.live_videos_enabled ? "translate-x-7" : "translate-x-1"}`} />
+                </button>
+            </div>
+
+            <div className="bike-card overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-[#fafafa]"><tr className="text-left uppercase text-xs text-[#7a7a84]"><th className="p-3">Title</th><th className="p-3">Section</th><th className="p-3">Active</th><th className="p-3"></th></tr></thead>
+                    <tbody>
+                        {items.map(v => (
+                            <tr key={v.id} className="border-t border-[#e5e7eb]">
+                                <td className="p-3 font-medium"><a href={v.youtube_url} target="_blank" rel="noreferrer" className="hover:text-[#ED1C24]">{v.title}</a></td>
+                                <td className="p-3"><span className="chip text-[10px]">{v.section}</span></td>
+                                <td className="p-3">{v.is_active ? <Check size={14} className="text-[#10B981]" /> : <X size={14} className="text-[#7a7a84]" />}</td>
+                                <td className="p-3 text-right">
+                                    <button onClick={() => { setForm(v); setEdit(v); setOpen(true); }} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Pencil size={14} /></button>
+                                    <button onClick={() => remove(v)} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Trash2 size={14} /></button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <Modal open={open} onClose={() => setOpen(false)} title={edit ? "Edit Video" : "Add Video"}>
+                <div className="space-y-3">
+                    <TextField label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
+                    <TextField label="YouTube URL" value={form.youtube_url} onChange={(v) => setForm({ ...form, youtube_url: v })} placeholder="https://www.youtube.com/watch?v=…" />
+                    <TextField label="Thumbnail (optional, auto if blank)" value={form.thumbnail} onChange={(v) => setForm({ ...form, thumbnail: v })} />
+                    <div>
+                        <label className="label">Section</label>
+                        <select className="input" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>
+                            <option value="reels">Reels</option>
+                            <option value="hero">Hero</option>
+                        </select>
+                    </div>
+                    <Toggle label="Active" checked={form.is_active} onChange={(v) => setForm({ ...form, is_active: v })} />
+                </div>
+                <div className="mt-5 flex justify-end gap-2">
+                    <button onClick={() => setOpen(false)} className="btn btn-white btn-sm">Cancel</button>
+                    <button onClick={save} className="btn btn-primary btn-sm">Save</button>
+                </div>
+            </Modal>
+        </div>
+    );
+};
+
+/* ===== Leads ===== */
+const Leads = () => {
+    const [items, setItems] = useState([]);
+    const load = () => api.get("/admin/leads").then(r => setItems(r.data || []));
+    useEffect(() => { load(); }, []);
+
+    const remove = async (id) => {
+        if (!window.confirm("Delete this lead?")) return;
+        await api.delete(`/admin/leads/${id}`);
+        toast.success("Deleted"); load();
+    };
+
+    const exportCsv = () => {
+        const header = ["Date", "Name", "Phone", "Email", "City", "Bike", "Intent"];
+        const rows = items.map(l => [
+            new Date(l.created_at).toLocaleString("en-IN"),
+            l.name, l.phone, l.email, l.city, l.bike_name, l.intent,
+        ]);
+        const csv = [header, ...rows].map(r => r.map(c => `"${(c || "").toString().replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `servall-leads-${Date.now()}.csv`; a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    return (
+        <div data-testid="admin-leads-page">
+            <div className="flex items-center justify-between mb-5">
+                <h1 className="font-display font-bold text-3xl">Leads & Inquiries</h1>
+                <button onClick={exportCsv} className="btn btn-white btn-sm" data-testid="leads-export"><Download size={14} /> Export CSV</button>
+            </div>
+            <div className="bike-card overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead className="bg-[#fafafa]"><tr className="text-left uppercase text-xs text-[#7a7a84]"><th className="p-3">Date</th><th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">City</th><th className="p-3">Bike</th><th className="p-3">Intent</th><th className="p-3"></th></tr></thead>
+                    <tbody>
+                        {items.map(l => (
+                            <tr key={l.id} className="border-t border-[#e5e7eb]">
+                                <td className="p-3 whitespace-nowrap">{new Date(l.created_at).toLocaleDateString("en-IN")}</td>
+                                <td className="p-3 font-medium">{l.name}</td>
+                                <td className="p-3">{l.phone}</td>
+                                <td className="p-3">{l.city}</td>
+                                <td className="p-3">{l.bike_name || "—"}</td>
+                                <td className="p-3"><span className="chip chip-red text-[10px]">{l.intent}</span></td>
+                                <td className="p-3 text-right">
+                                    <button onClick={() => remove(l.id)} className="p-2 hover:bg-[#fff5f5] hover:text-[#ED1C24] rounded"><Trash2 size={14} /></button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                {items.length === 0 && <p className="p-10 text-center text-[#7a7a84]">No leads yet.</p>}
+            </div>
+        </div>
+    );
+};
+
+/* ===== Site Settings ===== */
+const SettingsPage = () => {
+    const { settings, reload } = useSettings();
+    const [form, setForm] = useState(null);
+    const [bikes, setBikes] = useState([]);
+
+    useEffect(() => { if (settings) setForm({ ...settings }); }, [settings]);
+    useEffect(() => { api.get("/bikes?limit=500").then(r => setBikes(r.data.items || [])); }, []);
+
+    if (!form) return <p className="text-[#7a7a84]">Loading…</p>;
+
+    const save = async () => {
+        try {
+            await api.put("/admin/settings", form);
+            await reload();
+            toast.success("Settings saved");
+        } catch (e) { toast.error("Failed"); }
+    };
+
+    const toggleShowcase = (id) => {
+        const cur = form.hero_showcase_bike_ids || [];
+        if (cur.includes(id)) setForm({ ...form, hero_showcase_bike_ids: cur.filter(x => x !== id) });
+        else if (cur.length < 6) setForm({ ...form, hero_showcase_bike_ids: [...cur, id] });
+        else toast.error("Maximum 6 bikes");
+    };
+
+    return (
+        <div data-testid="admin-settings-page">
+            <div className="flex items-center justify-between mb-5">
+                <h1 className="font-display font-bold text-3xl">Site Settings</h1>
+                <button onClick={save} className="btn btn-primary btn-sm" data-testid="settings-save">Save Changes</button>
+            </div>
+
+            <div className="bike-card p-6 mb-5">
+                <h3 className="font-display font-bold text-lg mb-4">Branding & Hero</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <TextField label="Site Name" value={form.site_name} onChange={(v) => setForm({ ...form, site_name: v })} />
+                    <TextField label="Tagline" value={form.site_tagline} onChange={(v) => setForm({ ...form, site_tagline: v })} />
+                    <div className="md:col-span-2"><TextField label="Hero Eyebrow" value={form.hero_eyebrow} onChange={(v) => setForm({ ...form, hero_eyebrow: v })} /></div>
+                    <TextField label="Hero Title (line 1)" value={form.hero_title_1} onChange={(v) => setForm({ ...form, hero_title_1: v })} />
+                    <TextField label="Hero Title (line 2)" value={form.hero_title_2} onChange={(v) => setForm({ ...form, hero_title_2: v })} />
+                    <div className="md:col-span-2">
+                        <label className="label">Hero Subtitle</label>
+                        <textarea className="input" rows={2} value={form.hero_subtitle} onChange={(e) => setForm({ ...form, hero_subtitle: e.target.value })} />
+                    </div>
+                    <TextField label="Primary CTA Label" value={form.hero_cta_primary} onChange={(v) => setForm({ ...form, hero_cta_primary: v })} />
+                    <TextField label="Secondary CTA Label" value={form.hero_cta_secondary} onChange={(v) => setForm({ ...form, hero_cta_secondary: v })} />
+                </div>
+            </div>
+
+            <div className="bike-card p-6 mb-5">
+                <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-display font-bold text-lg">Hero Showcase Auto-Flip</h3>
+                    <Toggle label="Enabled" checked={form.hero_showcase_enabled} onChange={(v) => setForm({ ...form, hero_showcase_enabled: v })} />
+                </div>
+                <TextField label="Showcase Label" value={form.hero_showcase_label} onChange={(v) => setForm({ ...form, hero_showcase_label: v })} />
+                <p className="label mt-4">Select up to 6 bikes ({(form.hero_showcase_bike_ids || []).length}/6)</p>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-80 overflow-y-auto p-2 border border-[#e5e7eb] rounded-xl">
+                    {bikes.map(b => {
+                        const on = (form.hero_showcase_bike_ids || []).includes(b.id);
+                        return (
+                            <button key={b.id} onClick={() => toggleShowcase(b.id)}
+                                className={`text-left p-2 rounded-lg border-2 ${on ? "border-[#ED1C24] bg-[#fff5f5]" : "border-[#e5e7eb]"}`}>
+                                <p className="text-[10px] uppercase text-[#7a7a84]">{b.brand}</p>
+                                <p className="text-xs font-display font-bold leading-tight">{b.name}</p>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div className="bike-card p-6 mb-5">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h3 className="font-display font-bold text-lg">Live Videos Section</h3>
+                        <p className="text-sm text-[#7a7a84]">Show/hide the videos section on the homepage.</p>
+                    </div>
+                    <Toggle label="Enabled" checked={form.live_videos_enabled} onChange={(v) => setForm({ ...form, live_videos_enabled: v })} />
+                </div>
+            </div>
+
+            <div className="bike-card p-6 mb-5">
+                <h3 className="font-display font-bold text-lg mb-4">Contact & Social</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <TextField label="Support Email" value={form.support_email} onChange={(v) => setForm({ ...form, support_email: v })} />
+                    <TextField label="Support Phone" value={form.support_phone} onChange={(v) => setForm({ ...form, support_phone: v })} />
+                    <TextField label="WhatsApp Number (with +91)" value={form.social_whatsapp} onChange={(v) => setForm({ ...form, social_whatsapp: v })} />
+                    <TextField label="Instagram URL" value={form.social_instagram} onChange={(v) => setForm({ ...form, social_instagram: v })} />
+                    <div className="md:col-span-2"><TextField label="YouTube URL" value={form.social_youtube} onChange={(v) => setForm({ ...form, social_youtube: v })} /></div>
+                </div>
+            </div>
+
+            <div className="bike-card p-6">
+                <TextField label="Footer Text" value={form.footer_text} onChange={(v) => setForm({ ...form, footer_text: v })} />
+            </div>
+        </div>
+    );
+};
+
+/* ===== Main wrapper with role guard ===== */
+const AdminPanel = () => {
+    const { user, loading } = useAuth();
+    if (loading) return <div className="p-10">Loading…</div>;
+    if (!user) return <Navigate to="/login" replace />;
+    if (user.role !== "admin") return (
+        <div className="container-x py-20 text-center" data-testid="admin-denied">
+            <h2 className="font-display font-bold text-3xl">Access Denied</h2>
+            <p className="text-[#4a4a52] mt-2">You need admin privileges to view this page.</p>
+            <Link to="/" className="btn btn-primary mt-5">Back to Home</Link>
+        </div>
+    );
+
+    return (
+        <div className="flex min-h-screen bg-[#fafafa]" data-testid="admin-panel">
+            <Sidebar />
+            <main className="flex-1 p-6 md:p-10 overflow-x-hidden">
+                <Routes>
+                    <Route index element={<Dashboard />} />
+                    <Route path="bikes" element={<ManageBikes />} />
+                    <Route path="news" element={<ManageNews />} />
+                    <Route path="dealers" element={<ManageDealers />} />
+                    <Route path="videos" element={<ManageVideos />} />
+                    <Route path="leads" element={<Leads />} />
+                    <Route path="settings" element={<SettingsPage />} />
+                </Routes>
+            </main>
+        </div>
+    );
+};
+
+export default AdminPanel;
