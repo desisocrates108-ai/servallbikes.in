@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Star, ChevronRight } from "lucide-react";
+import { Star, TrendingUp } from "lucide-react";
 import api, { formatPriceRange } from "@/lib/api";
 import { useSettings } from "@/contexts/SettingsContext";
 
@@ -13,7 +13,6 @@ const HeroShowcase = () => {
     useEffect(() => {
         const ids = settings?.hero_showcase_bike_ids || [];
         if (ids.length === 0) {
-            // Fallback: load featured bikes
             api.get("/bikes?is_featured=true&limit=6").then((r) => setBikes(r.data.items || []));
             return;
         }
@@ -33,39 +32,46 @@ const HeroShowcase = () => {
     }, [bikes]);
 
     if (bikes.length === 0) {
-        return (
-            <div className="bike-card aspect-[4/5] flex items-center justify-center text-[#7a7a84]">Loading showcase…</div>
-        );
+        return <div className="bike-card aspect-[4/5] flex items-center justify-center text-[#7a7a84]">Loading showcase…</div>;
     }
 
     const bike = bikes[idx];
-    const label = settings?.hero_showcase_label || "Featured Pick";
 
     return (
-        <Link to={`/bikes/${bike.id}`} className="block group" data-testid="hero-showcase">
-            <div className="relative bike-card aspect-[4/5] overflow-hidden">
-                <span className="absolute top-4 left-4 z-10 chip chip-red px-3 py-1 text-[10px] font-bold">{label}</span>
-                <div key={fadeKey} className="absolute inset-0 animate-fade-up">
-                    <img src={bike.image} alt={bike.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
-                        <div className="flex items-center gap-2 mb-2">
-                            <span className="chip chip-brand text-[10px]">{bike.brand}</span>
-                            <span className="text-white text-xs flex items-center gap-1">
-                                <Star size={12} className="fill-white" /> {bike.rating?.toFixed(1)}
-                            </span>
+        <Link to={`/bikes/${bike.id}`} className="block group relative" data-testid="hero-showcase">
+            <div className="relative bg-white rounded-[20px] border border-[#e5e7eb] shadow-[0_20px_60px_-20px_rgba(15,15,18,0.18)] overflow-hidden transition-all duration-300 hover:shadow-[0_24px_70px_-15px_rgba(237,28,36,0.22)]">
+                {/* Trending badge */}
+                <div className="absolute top-4 left-4 z-10">
+                    <span className="badge-trending">
+                        <TrendingUp size={11} /> Trending
+                    </span>
+                </div>
+
+                {/* Image */}
+                <div key={fadeKey} className="relative h-[360px] md:h-[400px] bg-gradient-to-br from-[#fafafa] via-white to-[#fff5f5] overflow-hidden animate-fade-up">
+                    <img src={bike.image} alt={bike.name} className="absolute inset-0 w-full h-full object-cover" />
+                </div>
+
+                {/* Dots */}
+                <div className="flex items-center justify-center gap-1.5 py-4">
+                    {bikes.map((_, i) => (
+                        <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-6 bg-[#ED1C24]" : "w-1.5 bg-[#e5e7eb]"}`} />
+                    ))}
+                </div>
+
+                {/* Info */}
+                <div className="px-5 pb-5">
+                    <div className="flex items-start justify-between">
+                        <div>
+                            <p className="text-[10px] text-[#ED1C24] font-bold uppercase tracking-[0.14em]">{bike.brand}</p>
+                            <h3 className="font-heading font-bold text-xl text-[#0f0f12] mt-1 leading-tight">{bike.name}</h3>
                         </div>
-                        <h3 className="font-display font-bold text-2xl text-white leading-tight">{bike.name}</h3>
-                        <div className="flex items-center justify-between mt-3">
-                            <p className="font-display font-bold text-xl text-white">{formatPriceRange(bike.price_min, bike.price_max)}</p>
-                            <span className="text-white flex items-center gap-1 text-sm">View <ChevronRight size={16} /></span>
+                        <div className="flex items-center gap-1 text-[#0f0f12]">
+                            <Star size={14} className="fill-[#F59E0B] text-[#F59E0B]" />
+                            <span className="text-sm font-bold font-heading">{bike.rating?.toFixed(1)}</span>
                         </div>
                     </div>
-                </div>
-                {/* dots */}
-                <div className="absolute bottom-3 right-3 z-20 flex gap-1.5">
-                    {bikes.map((_, i) => (
-                        <span key={i} className={`w-1.5 h-1.5 rounded-full transition-all ${i === idx ? "bg-white w-4" : "bg-white/50"}`} />
-                    ))}
+                    <p className="font-heading font-bold text-lg text-[#ED1C24] mt-2">{formatPriceRange(bike.price_min, bike.price_max)}</p>
                 </div>
             </div>
         </Link>

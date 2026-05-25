@@ -20,8 +20,8 @@ const VideoSection = () => {
             <div className="container-x">
                 <div className="flex items-end justify-between mb-8">
                     <div>
-                        <span className="eyebrow">Watch & Explore</span>
-                        <h2 className="font-display font-bold text-3xl md:text-4xl mt-3">Reviews & Reels</h2>
+                        <p className="section-eyebrow">Watch & Explore</p>
+                        <h2 className="font-display text-4xl md:text-5xl mt-3 tracking-wider">Reviews & Reels</h2>
                     </div>
                 </div>
                 <div className="flex gap-5 overflow-x-auto no-scrollbar pb-4">

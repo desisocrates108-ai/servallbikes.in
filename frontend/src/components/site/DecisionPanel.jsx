@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Wallet, Bike, MapPin, ArrowRight } from "lucide-react";
 
 const BUDGETS = [
     { label: "Under ₹50K", value: "50000" },
@@ -26,7 +26,6 @@ const DecisionPanel = ({ ctaLabel = "Find Best Bike for Me" }) => {
 
     const onSubmit = () => {
         const params = new URLSearchParams();
-        // budget min = lowest selected min, max = highest selected max
         if (budgets.length) {
             const ranges = budgets.map(b => {
                 const [a, c] = b.split("-");
@@ -45,14 +44,19 @@ const DecisionPanel = ({ ctaLabel = "Find Best Bike for Me" }) => {
     };
 
     return (
-        <div className="bike-card p-5 md:p-6" data-testid="decision-panel">
-            <div className="flex items-center gap-2 mb-4">
-                <Sparkles size={16} className="text-[#ED1C24]" />
-                <h3 className="font-display font-bold text-lg">Help me choose</h3>
+        <div className="bg-white border border-[#e5e7eb] rounded-[20px] p-5 md:p-6 shadow-[0_10px_30px_-10px_rgba(15,15,18,0.08)]" data-testid="decision-panel">
+            <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ED1C24] to-[#C0151B] flex items-center justify-center text-white">
+                    <Sparkles size={16} />
+                </div>
+                <div>
+                    <h3 className="font-heading font-bold text-base text-[#0f0f12] leading-tight">Find your perfect bike in 10 seconds</h3>
+                    <p className="text-xs text-[#7a7a84] mt-0.5">Tell us your budget and usage — we'll filter the best bikes for you.</p>
+                </div>
             </div>
 
             <div className="mb-4">
-                <p className="label">Budget</p>
+                <p className="label flex items-center gap-1.5"><Wallet size={11} className="text-[#ED1C24]" /> Budget</p>
                 <div className="flex flex-wrap gap-2">
                     {BUDGETS.map(b => (
                         <button key={b.value}
@@ -66,7 +70,7 @@ const DecisionPanel = ({ ctaLabel = "Find Best Bike for Me" }) => {
             </div>
 
             <div className="mb-4">
-                <p className="label">Category</p>
+                <p className="label flex items-center gap-1.5"><Bike size={11} className="text-[#ED1C24]" /> Category</p>
                 <div className="flex flex-wrap gap-2">
                     {CATEGORIES.map(c => (
                         <button key={c}
@@ -80,7 +84,7 @@ const DecisionPanel = ({ ctaLabel = "Find Best Bike for Me" }) => {
             </div>
 
             <div className="mb-5">
-                <p className="label">Usage</p>
+                <p className="label flex items-center gap-1.5"><MapPin size={11} className="text-[#ED1C24]" /> Usage</p>
                 <div className="flex flex-wrap gap-2">
                     {USAGES.map(u => (
                         <button key={u}
@@ -94,7 +98,7 @@ const DecisionPanel = ({ ctaLabel = "Find Best Bike for Me" }) => {
             </div>
 
             <button onClick={onSubmit} className="btn btn-primary w-full justify-center" data-testid="decision-submit">
-                {ctaLabel}
+                {ctaLabel} <ArrowRight size={16} />
             </button>
         </div>
     );

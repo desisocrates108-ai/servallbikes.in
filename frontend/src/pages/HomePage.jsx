@@ -59,43 +59,55 @@ const HomePage = () => {
     return (
         <>
             {/* HERO */}
-            <section className="relative overflow-hidden">
-                <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white to-[#fafafa]" />
-                <div className="container-x pt-12 md:pt-20 pb-12 md:pb-20 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+            <section className="relative hero-glow">
+                <div className="container-x relative z-10 pt-12 md:pt-16 pb-16 md:pb-24 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-12 items-start">
                     {/* Left */}
-                    <div data-testid="hero-left">
-                        <span className="eyebrow" data-testid="hero-eyebrow">{(s.hero_eyebrow || "India's Smartest Bike Finder")} 🏍️</span>
-                        <h1 className="font-display font-black mt-5 text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tight text-[#0f0f12]">
-                            <span className="block" data-testid="hero-title-1">{s.hero_title_1 || "Find Your"}</span>
-                            <span className="block text-[#ED1C24]" data-testid="hero-title-2">{s.hero_title_2 || "Perfect Ride"}</span>
+                    <div data-testid="hero-left" className="pt-2">
+                        <span className="eyebrow" data-testid="hero-eyebrow">{s.hero_eyebrow || "India's Smartest Bike Finder"}</span>
+
+                        <h1 className="hero-headline mt-6 text-[#0f0f12]">
+                            <span className="block" data-testid="hero-title-1">
+                                Find the <span className="text-[#ED1C24]">Perfect</span>
+                            </span>
+                            <span className="block text-[#ED1C24]" data-testid="hero-title-2">Bike</span>
+                            <span className="block">for Your Needs</span>
                         </h1>
-                        <p className="mt-5 text-base md:text-lg text-[#4a4a52] max-w-xl leading-relaxed">
-                            {s.hero_subtitle || "Compare 50+ bikes, calculate EMI instantly, and book a test ride near you."}
+
+                        <p className="mt-6 text-base md:text-lg text-[#4a4a52] max-w-xl leading-relaxed">
+                            {s.hero_subtitle || "Compare price, mileage, EMI and choose the right bike in seconds."}
                         </p>
+
+                        <div className="mt-5 inline-flex items-center gap-2 text-sm text-[#4a4a52]">
+                            <ShieldCheck size={16} className="text-[#10B981]" />
+                            <span>Trusted by <strong className="text-[#0f0f12]">thousands of riders</strong> across India</span>
+                        </div>
 
                         <div className="mt-7 flex flex-wrap gap-3">
                             <button onClick={() => document.getElementById("decision-anchor")?.scrollIntoView({ behavior: "smooth" })} className="btn btn-primary" data-testid="hero-cta-primary">
                                 {s.hero_cta_primary || "Find Best Bike for Me"} <ArrowRight size={16} />
                             </button>
-                            <button onClick={() => navigate("/bikes")} className="btn btn-ghost" data-testid="hero-cta-secondary">
+                            <button onClick={() => navigate("/bikes")} className="btn btn-white" data-testid="hero-cta-secondary">
                                 {s.hero_cta_secondary || "Explore All Bikes"}
                             </button>
                         </div>
 
-                        <div className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e5e7eb]">
-                            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-                            <span className="text-sm text-[#4a4a52]"><strong className="text-[#0f0f12]">1,247 riders</strong> helped this week</span>
-                        </div>
-
-                        <div className="mt-7 flex flex-wrap gap-4 text-sm text-[#4a4a52]">
-                            <span className="flex items-center gap-1.5"><ShieldCheck size={16} className="text-[#10B981]" /> Verified Prices</span>
-                            <span className="flex items-center gap-1.5"><Star size={16} className="text-[#10B981]" /> Real Reviews</span>
-                            <span className="flex items-center gap-1.5"><Sparkles size={16} className="text-[#10B981]" /> EMI Calculator</span>
+                        {/* Popular Brands */}
+                        <div className="mt-10">
+                            <p className="section-eyebrow mb-4">Popular Brands</p>
+                            <div className="flex flex-wrap gap-2">
+                                {(meta?.brands ? Object.entries(meta.brands).sort((a, b) => b[1] - a[1]).slice(0, 8) : []).map(([name, count]) => (
+                                    <Link key={name} to={`/bikes?brand=${encodeURIComponent(name)}`}
+                                        className="px-4 py-2 rounded-full border border-[#e5e7eb] bg-white text-sm font-heading font-semibold text-[#0f0f12] hover:border-[#ED1C24] hover:text-[#ED1C24] transition-colors"
+                                        data-testid={`hero-brand-${name.replace(/\s/g, '')}`}>
+                                        {name} <span className="text-[10px] text-[#7a7a84] ml-1">({count})</span>
+                                    </Link>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
                     {/* Right */}
-                    <div className="grid grid-cols-1 gap-5">
+                    <div className="flex flex-col gap-5">
                         <HeroShowcase />
                         <div id="decision-anchor">
                             <DecisionPanel ctaLabel={s.hero_cta_primary || "Find Best Bike for Me"} />
@@ -109,8 +121,8 @@ const HomePage = () => {
                 <div className="container-x">
                     <div className="flex items-end justify-between mb-10">
                         <div>
-                            <span className="eyebrow">Discover</span>
-                            <h2 className="font-display font-bold text-3xl md:text-4xl mt-3">Discover by Category</h2>
+                            <p className="section-eyebrow">Discover</p>
+                            <h2 className="font-display text-4xl md:text-5xl mt-3 tracking-wider">Discover by Category</h2>
                             <p className="text-[#4a4a52] mt-2">Pick a segment and we'll show you the best in class.</p>
                         </div>
                     </div>
@@ -119,7 +131,7 @@ const HomePage = () => {
                         {CAT_GROUPS.map(g => (
                             <div key={g.title} className="bike-card p-6">
                                 <div className="flex items-center justify-between mb-5">
-                                    <h3 className="font-display font-bold text-xl">{g.title}</h3>
+                                    <h3 className="font-heading font-bold text-xl">{g.title}</h3>
                                     <span className="chip">{meta?.categories?.[g.groupKey] || 0} models</span>
                                 </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -131,7 +143,7 @@ const HomePage = () => {
                                                 className="group p-4 rounded-xl border border-[#e5e7eb] hover:border-[#ED1C24] hover:bg-[#fff5f5] transition-colors"
                                                 data-testid={`cat-${it.sub}`}>
                                                 <Icon size={22} className="text-[#ED1C24]" />
-                                                <p className="font-display font-bold text-sm mt-3 leading-tight">{it.name}</p>
+                                                <p className="font-heading font-bold text-sm mt-3 leading-tight">{it.name}</p>
                                                 <p className="text-xs text-[#7a7a84] mt-1">{count} bikes • {it.hint}</p>
                                             </Link>
                                         );
@@ -148,8 +160,8 @@ const HomePage = () => {
                 <div className="container-x">
                     <div className="flex items-end justify-between mb-8">
                         <div>
-                            <span className="eyebrow">Hot Right Now</span>
-                            <h2 className="font-display font-bold text-3xl md:text-4xl mt-3">Featured Bikes</h2>
+                            <p className="section-eyebrow">Hot Right Now</p>
+                            <h2 className="font-display text-4xl md:text-5xl mt-3 tracking-wider">Featured Bikes</h2>
                         </div>
                         <Link to="/bikes?is_featured=true" className="btn btn-white btn-sm" data-testid="featured-view-all">View All <ArrowRight size={14} /></Link>
                     </div>
@@ -168,8 +180,8 @@ const HomePage = () => {
                 <section className="section-pad pt-0" data-testid="upcoming-section">
                     <div className="container-x">
                         <div className="mb-8">
-                            <span className="eyebrow">Stay Tuned</span>
-                            <h2 className="font-display font-bold text-3xl md:text-4xl mt-3">Coming Soon 🔜</h2>
+                            <p className="section-eyebrow">Stay Tuned</p>
+                            <h2 className="font-display text-4xl md:text-5xl mt-3 tracking-wider">Coming Soon</h2>
                             <p className="text-[#4a4a52] mt-2">Be the first to know when these drop.</p>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -194,8 +206,8 @@ const HomePage = () => {
                 <div className="container-x">
                     <div className="flex items-end justify-between mb-8">
                         <div>
-                            <span className="eyebrow">Latest</span>
-                            <h2 className="font-display font-bold text-3xl md:text-4xl mt-3">News & Blogs</h2>
+                            <p className="section-eyebrow">Latest</p>
+                            <h2 className="font-display text-4xl md:text-5xl mt-3 tracking-wider">News & Blogs</h2>
                         </div>
                         <Link to="/news" className="btn btn-white btn-sm" data-testid="news-view-all">View All <ArrowRight size={14} /></Link>
                     </div>
