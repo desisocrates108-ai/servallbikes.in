@@ -1,0 +1,111 @@
+{
+  "theme": "light",
+  "archetype": "Archetype 4 (Swiss & High-Contrast)",
+  "emotional_tone": "Fast, Trustworthy, Highly Functional, Exciting",
+  "colors": {
+    "primary": "#ED1C24",
+    "primary_dark": "#C0151B",
+    "primary_light": "#FF3B43",
+    "background": "#fafafa",
+    "background_soft": "#ffffff",
+    "background_tint": "#f3f4f6",
+    "text": "#0f0f12",
+    "text_soft": "#4a4a52",
+    "text_mute": "#7a7a84",
+    "border": "#e5e7eb",
+    "success": "#10B981",
+    "warning": "#F59E0B"
+  },
+  "typography": {
+    "headings": {
+      "font": "Orbitron",
+      "style": "tracking-tight, uppercase for super-labels, sharp geometric feel"
+    },
+    "body": {
+      "font": "Space Grotesk",
+      "style": "Clean, highly readable, technical, tracking-normal"
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tighter leading-none text-[#0f0f12]",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-[#0f0f12]",
+      "h3": "text-xl sm:text-2xl font-semibold text-[#0f0f12]",
+      "h4": "text-lg sm:text-xl font-medium text-[#0f0f12]",
+      "body": "text-base text-[#4a4a52] leading-relaxed",
+      "small": "text-sm text-[#7a7a84]"
+    }
+  },
+  "spacing_and_layout": {
+    "container_padding": "px-4 sm:px-6 lg:px-8",
+    "section_spacing": "py-16 md:py-24",
+    "card_radius": "16px",
+    "pill_radius": "9999px",
+    "bento_grid": "grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-6",
+    "surface_strategy": "Flat solid surfaces on #ffffff with 1px borders (border-[#e5e7eb]). No inner drop shadows, use sharp, precise utility.",
+    "header_strategy": "Crystal Glassmorphism: backdrop-blur-xl bg-white/80 with 1px bottom border."
+  },
+  "components": {
+    "Navbar": "Sticky top-0 z-50 with glassmorphism. Bold Orbitron logo. Dropdown for Bikes.",
+    "HeroShowcase": "Auto-flip bike card. Huge typography. Use bento grid to split visual and DecisionPanel. Red CTA.",
+    "DecisionPanel": "Multi-select pills (border-2 border-transparent bg-white hover:border-[#ED1C24] rounded-[9999px]).",
+    "BikeCard": "rounded-[16px], bg-[#ffffff], 1px subtle border. Hover: -translate-y-1 shadow-xl. Image top, Specs bottom, Action button full width.",
+    "LeadModal": "Shadcn Dialog. Minimalist inputs. Bright Red 'Submit' CTA.",
+    "ConfusedWidget": "Floating bottom-right. WhatsApp style but branded red. Orbitron greeting.",
+    "VideoSection": "Horizontal scroll with YouTube thumbnails. rounded-[16px].",
+    "EMICalculator": "Sliders with red accent track. Fixed 15% down payment logic visible."
+  },
+  "motion_and_interactions": {
+    "hover_states": "hover:bg-[#C0151B] on primary buttons. hover:-translate-y-1 on cards with subtle shadow-lg.",
+    "transitions": "transition-all duration-300 ease-in-out",
+    "focus": "focus-visible:ring-2 focus-visible:ring-[#ED1C24] focus-visible:ring-offset-2"
+  },
+  "assets": {
+    "icons": "lucide-react (already installed), strict 24px/20px sizes.",
+    "image_urls": [
+      {
+        "category": "Hero Showcase Motorcycle",
+        "url": "https://static.prod-images.emergentagent.com/jobs/36e32e60-12a1-4275-a49b-ddfe64c9d055/images/87109740949a48efb25428c0d946a64fc833af65ea2e8facc22229a827c67afa.png",
+        "description": "High-end studio shot of a sport bike for the Hero section."
+      },
+      {
+        "category": "Hero Showcase Scooter",
+        "url": "https://static.prod-images.emergentagent.com/jobs/36e32e60-12a1-4275-a49b-ddfe64c9d055/images/043181ac3664264018ba19cf7984f499261d4238c35f7472e1e3761302e5d223.png",
+        "description": "Futuristic electric scooter for alternative hero flip card."
+      },
+      {
+        "category": "Upcoming Bike Blur",
+        "url": "https://static.prod-images.emergentagent.com/jobs/36e32e60-12a1-4275-a49b-ddfe64c9d055/images/7569ce8b9c40b1b20d8329db5ca60f3861f484b405c4a5bb949ab1373c625015.png",
+        "description": "Blurred concept bike for the Upcoming Bikes section."
+      },
+      {
+        "category": "City Riding Environment",
+        "url": "https://images.unsplash.com/photo-1667822931243-136863aa7c07?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzOTB8MHwxfHNlYXJjaHwzfHxtb3RvcmN5Y2xlJTIwcmlkaW5nJTIwaW5kaWElMjBjaXR5fGVufDB8fHx8MTc3OTY4NTA0Nnww&ixlib=rb-4.1.0&q=85",
+        "description": "Lifestyle shot for banner or blog header."
+      },
+      {
+        "category": "Brand Logo - Honda",
+        "url": "https://images.pexels.com/photos/5027483/pexels-photo-5027483.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Honda emblem for brands section."
+      },
+      {
+        "category": "Brand Logo - Yamaha",
+        "url": "https://images.unsplash.com/photo-1762012507752-6322e96f92e9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwyfHxtb3RvcmN5Y2xlJTIwYnJhbmQlMjBsb2dvfGVufDB8fHx8MTc3OTY4NTA0NXww&ixlib=rb-4.1.0&q=85",
+        "description": "Yamaha emblem for brands section."
+      },
+      {
+        "category": "Scooter Commute",
+        "url": "https://images.unsplash.com/photo-1675980892208-7b6ba39120ea?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwyfHxzY29vdGVyJTIwY2l0eSUyMGNvbW11dGV8ZW58MHx8fHwxNzc5Njg1MDQ2fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Scooter parked on road, use for EV or scooter category thumbnails."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the color palette. Red (#ED1C24) is ONLY for primary CTAs and active states.",
+    "Use Orbitron exclusively for Headings. Use Space Grotesk exclusively for body text.",
+    "Do NOT use pure #000000. Use --ink (#0f0f12) for text and #fafafa for the background.",
+    "Ensure the hero split layout effectively uses negative space. The HeroShowcase auto-flip card and DecisionPanel multi-select pills must feel structurally balanced but intentionally asymmetric.",
+    "Use grid-cols-1 md:grid-cols-2 lg:grid-cols-3 or 4 for bike grids. Ensure padding inside cards prevents text from touching borders.",
+    "All interactive elements MUST have data-testid attributes.",
+    "Include hover states (bg-color transition, text color transition) on all buttons. If a button goes dark, text must go light.",
+    "Never hide desktop navigation behind a hamburger menu."
+  ]
+}
