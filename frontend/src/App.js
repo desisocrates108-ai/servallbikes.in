@@ -9,6 +9,7 @@ import { SettingsProvider } from "@/contexts/SettingsContext";
 import Navbar from "@/components/site/Navbar";
 import Footer from "@/components/site/Footer";
 import ConfusedWidget from "@/components/site/ConfusedWidget";
+import ActionModals from "@/components/site/ActionModals";
 
 import HomePage from "@/pages/HomePage";
 import BikesPage from "@/pages/BikesPage";
@@ -31,6 +32,7 @@ function Shell({ children, hideChrome }) {
             <main className="min-h-[60vh]">{children}</main>
             <Footer />
             <ConfusedWidget />
+            <ActionModals />
         </>
     );
 }

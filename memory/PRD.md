@@ -1,64 +1,55 @@
-# Servall Bikes — PRD
+# Servall Bikes — Product Requirements & Status
 
-## Original Problem Statement
-High-conversion two-wheeler (motorcycle & scooter only) discovery and marketplace platform for the Indian market. Light theme, primary red `#ED1C24`, Orbitron headings + Space Grotesk body. Two-wheelers only — no cars, no bicycles.
+## Original Problem
+Build a high-conversion two-wheeler discovery and marketplace platform for the Indian market — React (Tailwind + Framer Motion) frontend + FastAPI + MongoDB backend. "Elite, fluid, light-mode motorcycle dealership e-commerce hub" aesthetic — Crimson `#E31837`, Dark Slate `#0A2540`, Silver-Gray `#F4F6F8`. Premium motion + cinematic 3D feel.
 
-## Architecture
-- **Backend**: FastAPI on `0.0.0.0:8001`, all routes prefixed `/api`
-- **Frontend**: React 19 + React Router 7 on port 3000
-- **Database**: MongoDB (motor async) — collections: `bikes`, `users`, `news`, `dealers`, `leads`, `settings`, `videos`
-- **Auth**: Custom JWT (PyJWT + bcrypt), token via `Authorization: Bearer` header in localStorage
-- **All IDs**: UUID strings (never MongoDB ObjectId)
-- **Datetimes**: `datetime.now(timezone.utc).isoformat()`
+## Tech Stack
+- React 19, Tailwind, Framer Motion, React Router v7, Shadcn UI, Sonner, lucide-react
+- FastAPI, Motor (async MongoDB), JWT auth, bcrypt
+- MongoDB: `test_database`
 
-## User Personas
-1. **Buyer** — comes via SEO/social, browses bikes, uses EMI calc, books test ride
-2. **Comparison shopper** — multi-selects 2-3 bikes, compares specs side-by-side
-3. **Admin** — manages catalog, dealers, leads, videos, settings via `/admin`
+## Test Credentials
+- Admin: `admin@servallbikes.com` / `Admin@123`
+- User : `user@servallbikes.com`  / `User@123`
 
-## What's Been Implemented (Feb 2026)
-- **Backend** (server.py, seed_data.py):
-  - Public endpoints: bikes (list/detail/similar/meta), news, dealers, settings, videos
-  - Auth: signup, login, /me, JWT with role
-  - User: wishlist toggle, leads, /leads/mine
-  - Admin CRUD: bikes (with youtube_url), news, dealers, videos, leads, settings
-  - Auto-seed on startup: 40 bikes (8 featured, 6 upcoming), 8 news, 20 dealers, 4 videos, admin + test user
-- **Frontend** (all pages + components):
-  - HomePage with HeroShowcase auto-flip, DecisionPanel multi-select, Discover Categories grouped, Featured Bikes scroll, Upcoming with Notify, Live Videos, News
-  - BikesPage with filters, multi-select compare mode, pagination
-  - BikeDetailPage with gallery, specs, YouTube embed, EMI mini, action buttons → LeadModal
-  - EmiPage (15% down fixed, 14% default, tenure 18/24/30/36, yearly breakdown)
-  - ComparePage (up to 3 bikes, full spec matrix)
-  - DealersPage (Branch Locator with city grouping, Maps directions, tel: links)
-  - NewsPage + NewsDetailPage
-  - AuthPages (login + signup), ProfilePage (wishlist + inquiries)
-  - PrivacyPolicyPage (Indian-market specific)
-  - AdminPanel (Dashboard, Bikes, News, Dealers, Videos with global toggle, Leads with CSV export, Settings with hero showcase selector)
-  - Global: Navbar with Bikes dropdown, Footer, ConfusedWidget (3-step quiz + WhatsApp)
-- **Design**: Orbitron + Space Grotesk, red CSS variables, 16px card radius, pill buttons, glass navbar
+## What's Implemented
 
-## Test Status
-- Backend pytest: 30/30 passing (100%)
-- Frontend E2E: all critical flows verified by testing agent
-- Test credentials in `/app/memory/test_credentials.md`
+### Backend (Feb 2026)
+- Bikes / News / Dealers / Videos CRUD (+ admin guards)
+- JWT auth (signup/login/me), wishlist toggle, leads collection
+- Settings, admin stats endpoint
+- Seeded: 40+ bikes, news, dealers, videos (HTML5 MP4 reels)
+- Lead intents now include `service_booking`, `delivery_tracker` (free-form string field)
 
-## Prioritized Backlog (P1/P2)
-- **P1**: Email/SMS to user on lead submission, OTP-based phone verification on lead form
-- **P1**: Server-side image upload (object storage) instead of admin pasting URLs
-- **P2**: Bike review system (user-submitted ratings/reviews)
-- **P2**: Service center booking
-- **P2**: Insurance & RTO partner integration
-- **P2**: Compare more than 3 bikes
-- **P2**: Brand pages with full brand showcase
-- **P2**: Saved searches & email alerts for new launches
-- **P2**: Honest mileage tracker (community-sourced data)
+### Frontend (Feb 2026)
+- Premium Automotive UI (Crimson + Dark Slate + Silver-Gray)
+- **HomePage rebuild with 3D motion**: perspective tilt on 360° viewer & YouTube cards, magnetic buttons on CTAs, parallax hero grid + floating orb, scroll-reveal headlines with rotateX, animated count-up stats, marquee reels with 3D hover, conic spotlight ring + grain texture
+- **Action Modals (global)**: "Book Service Showroom" + "Vehicle Delivery Tracker" with 3D entry animation; submit posts to `/api/leads`
+- Navbar TopBar buttons now open modals via custom events (`servall:open-modal`)
+- Auto-rotating 360° viewer with frame strip indicators
+- All sections API-wired (no mock data)
 
-## Next Tasks
-1. (Optional) Replace placeholder Unsplash images with real bike-specific stock images per model
-2. (Optional) Add Resend/SendGrid for lead notification emails
-3. (Optional) Add Stripe/Razorpay for booking deposits
+## Files of Reference
+- `/app/frontend/src/pages/HomePage.jsx` — main page with 3D + motion + API wiring
+- `/app/frontend/src/components/site/ActionModals.jsx` — global service + tracker modals
+- `/app/frontend/src/components/site/Navbar.jsx` — topbar opens modals
+- `/app/frontend/src/index.css` — 3D perspective utilities, conic ring, grain, shine sweep
+- `/app/backend/server.py` — API
+- `/app/App.js` — mounts `<ActionModals />` globally
 
-## Tech Decisions
-- JWT in localStorage (per spec); plain Bearer header pattern. Can switch to httpOnly cookies later.
-- CORS: `*` for dev — tighten to explicit origin before production.
-- No external integrations on day 1 (auth is custom). Designed to be extended with email/SMS/payments later.
+## Backlog (P1)
+- Dedicated `/track-delivery/:bookingId` page returning factory dispatch state
+- Service booking → push to admin dashboard tab with confirm/schedule flow
+- "Calculate On-Road Price" CTA → improve EMI page entry experience
+
+## Backlog (P2)
+- Refactor `server.py` into `/app/backend/routes/*.py` + `/app/backend/models/*.py`
+- Add pytest regression suite at `/app/backend/tests/`
+- Performance audit: lazy-load YouTube iframes & MP4s below the fold
+
+## Recent Changelog
+- 2026-02 / Session 2 fork:
+  - Replaced hero with 3D-tilted viewer, perspective YouTube cards, magnetic CTAs, count-up stats, scroll-reveal hero text
+  - Global ActionModals (service + tracker) wired to `/api/leads`
+  - Added 3D CSS utilities (`perspective-1400`, `preserve-3d`, conic spotlight ring, grain overlay, shine sweep)
+  - Auto-rotate 360° viewer + frame indicator dots
