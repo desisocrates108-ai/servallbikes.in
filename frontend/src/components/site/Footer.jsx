@@ -12,9 +12,12 @@ const Footer = () => {
         <footer className="bg-[#0f0f12] text-white mt-20" data-testid="site-footer">
             <div className="container-x py-16 grid grid-cols-1 md:grid-cols-4 gap-10">
                 <div className="md:col-span-1">
-                    <div className="flex items-center gap-2 mb-3">
-                        <div className="w-9 h-9 rounded-lg bg-[#ED1C24] flex items-center justify-center font-display font-black text-xl">S</div>
-                        <span className="font-display font-bold text-xl">SERVALL <span className="text-[#ED1C24]">BIKES</span></span>
+                    <div className="flex items-center gap-3 mb-3">
+                        <img src="/assets/servall-logo.png" alt="Servall" className="h-12 w-auto" />
+                        <div className="leading-tight">
+                            <p className="font-display text-xl tracking-wider">SERVALL</p>
+                            <p className="text-[8px] text-white/60 font-semibold uppercase tracking-[0.22em] mt-0.5">Two Wheeler Sales & Service</p>
+                        </div>
                     </div>
                     <p className="text-sm text-[#a0a0a8] leading-relaxed">{s.site_tagline || "India's Smartest Bike Finder"}</p>
                 </div>

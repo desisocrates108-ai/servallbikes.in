@@ -5,13 +5,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
 
 :root {
-    --brand: #ED1C24;
-    --brand-dark: #C0151B;
-    --brand-light: #FF3B43;
+    --brand: #E31837;
+    --brand-dark: #B81229;
+    --brand-light: #FF2A48;
+    --accent-yellow: #FFD400;
     --bg: #ffffff;
-    --bg-soft: #fafafa;
-    --bg-tint: #f3f4f6;
-    --ink: #0f0f12;
+    --bg-soft: #F8F9FA;
+    --bg-tint: #F1F3F5;
+    --ink: #1A1A1A;
     --ink-soft: #4a4a52;
     --ink-mute: #7a7a84;
     --border: #e5e7eb;
