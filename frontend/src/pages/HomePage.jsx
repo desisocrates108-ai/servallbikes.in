@@ -253,14 +253,24 @@ const ServiceGrid = () => (
 );
 
 /* ============== REELS ============== */
+// Extract Instagram shortcode from any reel/post/tv URL
+const igShortcode = (url) => {
+    if (!url || !/instagram\.com/i.test(url)) return null;
+    const m = url.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+    return m ? m[1] : null;
+};
+
 const ReelCard = ({ reel }) => {
     const ref = useRef(null);
+    const ig = igShortcode(reel.video_url || reel.permalink);
+
     useEffect(() => {
+        if (ig) return;  // No video element for Instagram embed
         const v = ref.current;
         if (!v) return;
         v.muted = true;
         v.play().catch(() => {});
-    }, []);
+    }, [ig]);
 
     return (
         <motion.div
@@ -270,28 +280,51 @@ const ReelCard = ({ reel }) => {
             className="w-56 sm:w-64 aspect-[9/16] flex-shrink-0 rounded-[22px] sm:rounded-[28px] bg-[#0A2540] border border-zinc-200/80 shadow-xl overflow-hidden relative group/card transform-gpu will-change-transform backface-hidden"
             data-testid={`reel-${reel.id}`}
         >
-            <video
-                ref={ref}
-                src={reel.video_url}
-                poster={reel.thumbnail || undefined}
-                autoPlay loop muted playsInline preload="metadata"
-                onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
-                className="absolute inset-0 w-full h-full object-cover transform-gpu"
-            />
-            <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-                <span className="bg-black/45 backdrop-blur-md text-white text-[8px] font-bold uppercase tracking-[0.16em] px-2.5 py-1 rounded-full">Live Field Log</span>
-                <span className="w-2 h-2 rounded-full bg-[#E31837] animate-ping" />
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent transition-opacity duration-300 group-hover/card:from-black/85" />
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 z-10">
-                <motion.div whileHover={{ scale: 1.15 }} className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-2xl">
-                    <Play size={22} className="text-[#E31837] fill-[#E31837] ml-1" />
-                </motion.div>
-            </div>
-            <div className="absolute bottom-3 left-3 right-3 z-10 text-white">
-                <p className="text-[9px] font-black tracking-[0.16em] opacity-80 uppercase">{reel.outletName}</p>
-                <p className="text-sm font-black tracking-tight uppercase leading-tight mt-0.5 whitespace-normal">{reel.title}</p>
-            </div>
+            {ig ? (
+                // Instagram embed iframe — works without API token, shows real reel
+                <iframe
+                    src={`https://www.instagram.com/reel/${ig}/embed/?cr=1&v=14&wp=540&rd=https%3A%2F%2Fservall.com&rp=%2F`}
+                    title={reel.title || "Instagram Reel"}
+                    loading="lazy"
+                    allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                    allowTransparency="true"
+                    scrolling="no"
+                    frameBorder="0"
+                    className="absolute -top-12 left-0 w-full h-[calc(100%+96px)] bg-white"
+                />
+            ) : (
+                <video
+                    ref={ref}
+                    src={reel.video_url}
+                    poster={reel.thumbnail || undefined}
+                    autoPlay loop muted playsInline preload="metadata"
+                    onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
+                    className="absolute inset-0 w-full h-full object-cover transform-gpu"
+                />
+            )}
+            {!ig && (
+                <>
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
+                        <span className="bg-black/45 backdrop-blur-md text-white text-[8px] font-bold uppercase tracking-[0.16em] px-2.5 py-1 rounded-full">Live Field Log</span>
+                        <span className="w-2 h-2 rounded-full bg-[#E31837] animate-ping" />
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent transition-opacity duration-300 group-hover/card:from-black/85" />
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 z-10">
+                        <motion.div whileHover={{ scale: 1.15 }} className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-2xl">
+                            <Play size={22} className="text-[#E31837] fill-[#E31837] ml-1" />
+                        </motion.div>
+                    </div>
+                    <div className="absolute bottom-3 left-3 right-3 z-10 text-white">
+                        <p className="text-[9px] font-black tracking-[0.16em] opacity-80 uppercase">{reel.outletName}</p>
+                        <p className="text-sm font-black tracking-tight uppercase leading-tight mt-0.5 whitespace-normal">{reel.title}</p>
+                    </div>
+                </>
+            )}
+            {ig && (
+                <span className="absolute top-2 right-2 z-10 px-2 py-1 bg-gradient-to-tr from-[#833AB4] via-[#E1306C] to-[#FCAF45] text-white text-[8px] font-black uppercase tracking-[0.18em] rounded-full shadow-lg pointer-events-none">
+                    @{reel.outletName?.toLowerCase().replace(/\s+/g, '.') || 'servall'}
+                </span>
+            )}
         </motion.div>
     );
 };

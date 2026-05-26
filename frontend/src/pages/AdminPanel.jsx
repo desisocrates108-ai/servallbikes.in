@@ -794,7 +794,7 @@ const SiteCMS = () => {
     );
 };
 
-/* ===== Instagram API Credentials Desk ===== */
+/* ===== Instagram API Credentials Desk + Reel URL Paster ===== */
 const InstagramSettingsModule = () => {
     const [data, setData] = useState(null);
     const [username, setUsername] = useState("");
@@ -803,12 +803,19 @@ const InstagramSettingsModule = () => {
     const [saving, setSaving] = useState(false);
     const [streamProbe, setStreamProbe] = useState(null);
 
+    // Reel URL paster state
+    const [reels, setReels] = useState([]);
+    const [newUrl, setNewUrl] = useState("");
+    const [newTitle, setNewTitle] = useState("");
+    const [addingReel, setAddingReel] = useState(false);
+
     const load = () => api.get("/admin/instagram-settings").then(r => {
         setData(r.data);
         setUsername(r.data.instagram_account_username || "");
         setExpiry(r.data.token_expiry_iso || "");
     });
-    useEffect(() => { load(); }, []);
+    const loadReels = () => api.get("/videos?section=reels").then(r => setReels(r.data || []));
+    useEffect(() => { load(); loadReels(); }, []);
 
     const probe = () => api.get("/videos/instagram-stream").then(r => setStreamProbe(r.data));
 
@@ -817,7 +824,7 @@ const InstagramSettingsModule = () => {
         try {
             await api.put("/admin/instagram-settings", {
                 instagram_account_username: username,
-                access_token: token,  // empty string preserves existing token
+                access_token: token,
                 token_expiry_iso: expiry,
             });
             toast.success("Instagram credentials saved");
@@ -827,62 +834,178 @@ const InstagramSettingsModule = () => {
         finally { setSaving(false); }
     };
 
+    const isInstagramUrl = (u) => /instagram\.com\/(reel|reels|p|tv)\/[A-Za-z0-9_-]+/i.test(u);
+
+    const addReelUrl = async () => {
+        if (!newUrl.trim()) return toast.error("Paste an Instagram reel URL");
+        if (!isInstagramUrl(newUrl)) return toast.error("Not a valid Instagram URL (must contain /reel/ or /p/)");
+        setAddingReel(true);
+        try {
+            await api.post("/admin/videos", {
+                title: newTitle.trim() || "Instagram Reel",
+                video_url: newUrl.trim(),
+                youtube_url: "",
+                thumbnail: "",
+                is_active: true,
+                section: "reels",
+            });
+            toast.success("Reel added · live on homepage");
+            setNewUrl(""); setNewTitle("");
+            await loadReels();
+        } catch { toast.error("Failed to add reel"); }
+        finally { setAddingReel(false); }
+    };
+
+    const toggleActive = async (reel) => {
+        try {
+            await api.put(`/admin/videos/${reel.id}`, { ...reel, is_active: !reel.is_active });
+            toast.success(reel.is_active ? "Hidden from homepage" : "Live on homepage");
+            await loadReels();
+        } catch { toast.error("Update failed"); }
+    };
+
+    const removeReel = async (id) => {
+        if (!window.confirm("Remove this reel?")) return;
+        try {
+            await api.delete(`/admin/videos/${id}`);
+            toast.success("Reel removed");
+            await loadReels();
+        } catch { toast.error("Delete failed"); }
+    };
+
     if (!data) return <p className="text-[#7a7a84]">Loading…</p>;
 
     return (
         <div data-testid="admin-instagram-page">
-            <h1 className="font-display font-bold text-3xl mb-2">Instagram Graph API · Credentials Desk</h1>
-            <p className="text-sm text-[#7a7a84] mb-6">Tokens are stored encrypted at rest. Only reels whose <code>username</code> matches the configured handle are dispatched to the public homepage marquee.</p>
+            <h1 className="font-display font-bold text-3xl mb-2">Instagram Reels · Paste & Go</h1>
+            <p className="text-sm text-[#7a7a84] mb-6">No Meta API setup needed — just paste any Instagram reel/post URL below. It renders live on the homepage marquee using Instagram's official embed.</p>
 
-            <div className="bike-card p-6 mb-5">
+            {/* === PRIMARY: Paste URL section === */}
+            <div className="bike-card p-6 mb-5 border-2 border-[#E31837]/20">
                 <div className="flex items-center gap-2 mb-4">
-                    <ShieldCheck size={18} className={data.has_token ? "text-emerald-500" : "text-zinc-400"} />
-                    <p className="font-display font-bold">
-                        Status: {data.has_token
-                            ? <span className="text-emerald-600">Operational — @{data.instagram_account_username} feed synced securely</span>
-                            : <span className="text-zinc-500">No active token · Homepage uses local fallback reels</span>}
-                    </p>
+                    <Instagram size={20} className="text-[#E1306C]" />
+                    <h3 className="font-display font-bold text-lg">Add Instagram Reel</h3>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <TextField label="Instagram Account Username" value={username} onChange={setUsername} />
-                    <TextField label="Token Expiry (ISO date)" value={expiry} onChange={setExpiry} />
-                    <div className="md:col-span-2">
-                        <label className="label">Access Token (leave blank to keep current)</label>
-                        <input
-                            type="password"
-                            className="input font-mono"
-                            value={token}
-                            placeholder={data.has_token ? `Current: ${data.access_token_masked}` : "Paste long-lived Instagram Graph API access token"}
-                            onChange={(e) => setToken(e.target.value)}
-                            data-testid="ig-token-input"
+                <p className="text-xs text-[#7a7a84] mb-4">
+                    Paste a URL like <code className="bg-zinc-100 px-2 py-0.5 rounded text-[11px]">https://www.instagram.com/reel/ABC123xyz/</code> — the embed will start playing instantly on the homepage.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div className="md:col-span-7">
+                        <TextField
+                            label="Instagram Reel URL"
+                            value={newUrl}
+                            onChange={setNewUrl}
                         />
                     </div>
-                </div>
-
-                <div className="mt-5 flex gap-3 flex-wrap">
-                    <button onClick={save} disabled={saving} className="btn btn-primary btn-sm" data-testid="ig-save">
-                        {saving ? "Saving…" : "Save Credentials"}
-                    </button>
-                    <button onClick={probe} className="btn btn-white btn-sm" data-testid="ig-probe">
-                        <RefreshCw size={14} /> Probe Live Stream
-                    </button>
+                    <div className="md:col-span-3">
+                        <TextField
+                            label="Caption (optional)"
+                            value={newTitle}
+                            onChange={setNewTitle}
+                        />
+                    </div>
+                    <div className="md:col-span-2 flex items-end">
+                        <button
+                            onClick={addReelUrl}
+                            disabled={addingReel}
+                            className="btn btn-primary w-full justify-center"
+                            data-testid="ig-add-reel"
+                        >
+                            <Plus size={14} /> {addingReel ? "Adding…" : "Add Reel"}
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {streamProbe && (
-                <div className="bike-card p-6">
-                    <h3 className="font-display font-bold text-lg mb-2">Stream Probe Result</h3>
-                    <p className="text-sm text-[#4a4a52]">Source: <span className={`font-bold ${streamProbe.source === "instagram" ? "text-emerald-600" : "text-amber-600"}`}>{streamProbe.source}</span></p>
-                    <p className="text-sm text-[#4a4a52] mt-1">Username verified: <code className="bg-zinc-100 px-2 py-0.5 rounded">{streamProbe.username}</code></p>
-                    <p className="text-sm text-[#4a4a52] mt-1">Items returned: <span className="font-bold">{streamProbe.items?.length || 0}</span></p>
-                    {streamProbe.source === "fallback" && (
-                        <p className="text-xs text-amber-700 bg-amber-50 px-3 py-2 rounded-md mt-3 inline-block">
-                            ⚠ Using local fallback reels. Paste a real Instagram Graph API token above to switch to live feed.
-                        </p>
+            {/* === LIST: Current reels === */}
+            <div className="bike-card p-6 mb-5">
+                <h3 className="font-display font-bold text-lg mb-4">Current Reels on Homepage ({reels.length})</h3>
+                {reels.length === 0 ? (
+                    <p className="text-sm text-[#7a7a84]">No reels yet. Paste an Instagram URL above to get started.</p>
+                ) : (
+                    <div className="space-y-2">
+                        {reels.map((r) => {
+                            const isIG = /instagram\.com/i.test(r.video_url || "");
+                            return (
+                                <div key={r.id} className="flex items-center gap-3 p-3 border border-[#e5e7eb] rounded-lg" data-testid={`reel-row-${r.id}`}>
+                                    <span className={`text-[10px] px-2 py-1 rounded font-black uppercase ${isIG ? "bg-gradient-to-r from-[#833AB4] to-[#FCAF45] text-white" : "bg-zinc-200 text-zinc-700"}`}>
+                                        {isIG ? "Instagram" : "MP4"}
+                                    </span>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-bold truncate">{r.title || "Untitled"}</p>
+                                        <p className="text-[11px] text-[#7a7a84] truncate font-mono">{r.video_url}</p>
+                                    </div>
+                                    <button
+                                        onClick={() => toggleActive(r)}
+                                        className={`text-[10px] font-black uppercase px-3 py-1.5 rounded-full ${r.is_active ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-500"}`}
+                                        data-testid={`reel-toggle-${r.id}`}
+                                    >
+                                        {r.is_active ? "LIVE" : "Hidden"}
+                                    </button>
+                                    <button
+                                        onClick={() => removeReel(r.id)}
+                                        className="text-[#E31837] hover:bg-red-50 p-2 rounded-lg"
+                                        data-testid={`reel-delete-${r.id}`}
+                                        aria-label="Remove"
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
+            {/* === ADVANCED: Graph API token (optional) === */}
+            <details className="bike-card p-6 mb-5">
+                <summary className="cursor-pointer font-display font-bold text-base flex items-center gap-2 select-none">
+                    <ShieldCheck size={16} className={data.has_token ? "text-emerald-500" : "text-zinc-400"} />
+                    Advanced · Instagram Graph API Token (Optional)
+                </summary>
+                <div className="mt-5">
+                    <p className="text-xs text-[#7a7a84] mb-4">
+                        Only needed if you want to <strong>auto-sync</strong> all reels from your account without pasting URLs. Requires a Meta Business app + long-lived token.
+                    </p>
+                    <p className="text-sm mb-4">
+                        Status: {data.has_token
+                            ? <span className="text-emerald-600 font-bold">Operational — @{data.instagram_account_username}</span>
+                            : <span className="text-zinc-500">No active token · Pasting URLs above is recommended</span>}
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <TextField label="Instagram Account Username" value={username} onChange={setUsername} />
+                        <TextField label="Token Expiry (ISO date)" value={expiry} onChange={setExpiry} />
+                        <div className="md:col-span-2">
+                            <label className="label">Access Token (leave blank to keep current)</label>
+                            <input
+                                type="password"
+                                className="input font-mono"
+                                value={token}
+                                placeholder={data.has_token ? `Current: ${data.access_token_masked}` : "Paste long-lived token"}
+                                onChange={(e) => setToken(e.target.value)}
+                                data-testid="ig-token-input"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="mt-5 flex gap-3 flex-wrap">
+                        <button onClick={save} disabled={saving} className="btn btn-primary btn-sm" data-testid="ig-save">
+                            {saving ? "Saving…" : "Save Token"}
+                        </button>
+                        <button onClick={probe} className="btn btn-white btn-sm" data-testid="ig-probe">
+                            <RefreshCw size={14} /> Probe Live Stream
+                        </button>
+                    </div>
+
+                    {streamProbe && (
+                        <div className="mt-4 p-3 bg-zinc-50 border border-zinc-200 rounded-lg text-xs">
+                            Source: <span className={`font-bold ${streamProbe.source === "instagram" ? "text-emerald-600" : "text-amber-600"}`}>{streamProbe.source}</span>
+                            {" · "}Items: <span className="font-bold">{streamProbe.items?.length || 0}</span>
+                        </div>
                     )}
                 </div>
-            )}
+            </details>
         </div>
     );
 };
