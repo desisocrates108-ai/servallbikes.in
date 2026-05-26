@@ -124,9 +124,9 @@ const Viewer360 = ({ bikes }) => {
     const rotate = (dir) => setIndex((i) => (((i + dir) % total) + total) % total);
 
     return (
-        <div className="relative perspective-1400" data-testid="viewer-360">
+        <div className="relative perspective-1400 w-full max-w-xl mx-auto lg:max-w-none" data-testid="viewer-360">
             <Tilt3D max={6} scale={1.01} className="rounded-[28px]">
-                <div className="rounded-[28px] bg-[#F4F6F8] border border-zinc-200/60 p-5 shadow-[0_30px_80px_-20px_rgba(10,37,64,0.25)] relative grain-overlay">
+                <div className="rounded-[24px] sm:rounded-[28px] bg-[#F4F6F8] border border-zinc-200/60 p-3 sm:p-5 shadow-[0_30px_80px_-20px_rgba(10,37,64,0.25)] relative grain-overlay">
                     {/* Spotlight conic ring behind canvas */}
                     <div className="absolute inset-6 rounded-2xl opacity-40 pointer-events-none spotlight-ring blur-2xl" />
 
@@ -138,16 +138,16 @@ const Viewer360 = ({ bikes }) => {
                         onTouchStart={(e) => onDown(e.touches[0].clientX)}
                         onTouchMove={(e) => onMove(e.touches[0].clientX)}
                         onTouchEnd={onUp}
-                        className="relative aspect-[4/3] rounded-2xl overflow-hidden cursor-ew-resize select-none bg-white"
+                        className="relative w-full h-[240px] sm:h-[300px] lg:h-[360px] rounded-xl sm:rounded-2xl overflow-hidden cursor-ew-resize select-none bg-white touch-pan-y"
                         style={{
                             background: "radial-gradient(circle at 50% 55%, #ffffff 0%, #fef2f4 38%, #f8d7dd 100%)",
                             transformStyle: "preserve-3d"
                         }}
                     >
-                        <span className="absolute top-4 left-4 z-10 px-2.5 py-1 bg-[#E31837] text-white text-[9px] font-black uppercase tracking-[0.18em] rounded-full animate-pulse shadow-lg shadow-[#E31837]/30">
-                            // 360° Live Inspection
+                        <span className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 px-2 py-1 bg-[#E31837] text-white text-[8px] sm:text-[9px] font-black uppercase tracking-[0.18em] rounded-full animate-pulse shadow-lg shadow-[#E31837]/30">
+                            // 360° Live
                         </span>
-                        <span className="absolute top-4 right-4 z-10 px-2.5 py-1 bg-white/95 backdrop-blur border border-zinc-200 text-zinc-500 text-[10px] font-bold rounded-md">
+                        <span className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 px-2 py-1 bg-white/95 backdrop-blur border border-zinc-200 text-zinc-500 text-[9px] sm:text-[10px] font-bold rounded-md">
                             {index + 1} / {total}
                         </span>
 
@@ -160,30 +160,32 @@ const Viewer360 = ({ bikes }) => {
                                 animate={{ opacity: 1, scale: 1, rotateY: 0 }}
                                 exit={{ opacity: 0, scale: 0.92, rotateY: 25 }}
                                 transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                                className="absolute inset-0 w-full h-full object-contain p-8 pointer-events-none"
+                                className="absolute inset-0 w-full h-full object-contain p-5 sm:p-8 pointer-events-none transform-gpu will-change-transform"
                                 style={{ filter: "drop-shadow(0 30px 30px rgba(10,37,64,0.18))" }}
                                 draggable={false}
+                                loading="eager"
+                                decoding="async"
                             />
                         </AnimatePresence>
 
                         {/* Floor reflection bar */}
-                        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-1/2 h-3 bg-black/15 blur-xl rounded-full" />
+                        <div className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 w-1/2 h-3 bg-black/15 blur-xl rounded-full" />
 
                         <motion.div
                             key={`info-${bike.id}`}
                             initial={{ opacity: 0, y: 14 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.15, duration: 0.4 }}
-                            className="absolute bottom-4 left-4 z-10"
+                            className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10"
                         >
-                            <p className="text-[10px] uppercase tracking-[0.18em] text-[#E31837] font-black">{bike.brand}</p>
-                            <p className="font-display text-2xl text-[#0A2540] tracking-wider leading-none">{bike.name}</p>
-                            <p className="font-bold text-[#0A2540] text-sm mt-1">{formatPriceRange(bike.price_min, bike.price_max)}</p>
+                            <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-[#E31837] font-black">{bike.brand}</p>
+                            <p className="font-display text-lg sm:text-2xl text-[#0A2540] tracking-wider leading-none">{bike.name}</p>
+                            <p className="font-bold text-[#0A2540] text-xs sm:text-sm mt-1">{formatPriceRange(bike.price_min, bike.price_max)}</p>
                         </motion.div>
 
                         <Link
                             to={`/bikes/${bike.id}`}
-                            className="absolute bottom-4 right-4 inline-flex items-center gap-1 px-3 py-1.5 bg-[#0A2540] text-white text-[10px] font-black uppercase tracking-wider rounded-md hover:bg-[#E31837] transition shadow-lg"
+                            className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 bg-[#0A2540] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider rounded-md hover:bg-[#E31837] transition shadow-lg"
                             data-testid="viewer-inspect"
                         >
                             Inspect <ChevronRight size={11} />
@@ -191,7 +193,7 @@ const Viewer360 = ({ bikes }) => {
                     </div>
 
                     {/* Frame indicator strip */}
-                    <div className="mt-4 flex items-center gap-1.5">
+                    <div className="mt-3 sm:mt-4 flex items-center gap-1.5">
                         {bikes.slice(0, 8).map((_, i) => (
                             <button
                                 key={i}
@@ -202,13 +204,14 @@ const Viewer360 = ({ bikes }) => {
                         ))}
                     </div>
 
-                    <div className="w-full flex items-center justify-between border-t border-zinc-200/80 pt-4 px-2 mt-3" data-testid="viewer-controls">
-                        <button onClick={() => rotate(-1)} className="text-[10px] font-black text-zinc-500 hover:text-[#E31837] uppercase flex items-center gap-1 tracking-wider transition" data-testid="viewer-rotate-left">
-                            <RotateCcw size={11} /> Rotate Left
+                    <div className="w-full flex items-center justify-between border-t border-zinc-200/80 pt-3 sm:pt-4 px-1 sm:px-2 mt-2 sm:mt-3" data-testid="viewer-controls">
+                        <button onClick={() => rotate(-1)} className="text-[9px] sm:text-[10px] font-black text-zinc-500 hover:text-[#E31837] uppercase flex items-center gap-1 tracking-wider transition" data-testid="viewer-rotate-left">
+                            <RotateCcw size={11} /> Left
                         </button>
-                        <span className="text-[9px] font-black text-zinc-400 uppercase tracking-[0.18em]">← Drag to rotate engine details →</span>
-                        <button onClick={() => rotate(1)} className="text-[10px] font-black text-zinc-500 hover:text-[#E31837] uppercase flex items-center gap-1 tracking-wider transition" data-testid="viewer-rotate-right">
-                            Rotate Right <RotateCw size={11} />
+                        <span className="text-[8px] sm:text-[9px] font-black text-zinc-400 uppercase tracking-[0.18em] hidden sm:inline">← Drag to rotate engine details →</span>
+                        <span className="text-[8px] font-black text-zinc-400 uppercase tracking-[0.18em] sm:hidden">← Swipe to rotate →</span>
+                        <button onClick={() => rotate(1)} className="text-[9px] sm:text-[10px] font-black text-zinc-500 hover:text-[#E31837] uppercase flex items-center gap-1 tracking-wider transition" data-testid="viewer-rotate-right">
+                            Right <RotateCw size={11} />
                         </button>
                     </div>
                 </div>
@@ -264,16 +267,16 @@ const ReelCard = ({ reel }) => {
             whileHover={{ y: -8, scale: 1.03, rotateY: 4 }}
             transition={{ type: "spring", stiffness: 220, damping: 20 }}
             style={{ transformStyle: "preserve-3d" }}
-            className="w-[240px] flex-shrink-0 aspect-[9/16] rounded-[22px] bg-[#0A2540] border border-zinc-200 shadow-xl overflow-hidden relative group/card"
+            className="w-56 sm:w-64 aspect-[9/16] flex-shrink-0 rounded-[22px] sm:rounded-[28px] bg-[#0A2540] border border-zinc-200/80 shadow-xl overflow-hidden relative group/card transform-gpu will-change-transform backface-hidden"
             data-testid={`reel-${reel.id}`}
         >
             <video
                 ref={ref}
                 src={reel.video_url}
                 poster={reel.thumbnail || undefined}
-                autoPlay loop muted playsInline preload="auto"
+                autoPlay loop muted playsInline preload="metadata"
                 onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover transform-gpu"
             />
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
                 <span className="bg-black/45 backdrop-blur-md text-white text-[8px] font-bold uppercase tracking-[0.16em] px-2.5 py-1 rounded-full">Live Field Log</span>
@@ -309,23 +312,23 @@ const ReelsMarquee = () => {
     const loop = [...reels, ...reels, ...reels];
 
     return (
-        <section id="outlets" className="py-20 bg-[#F4F6F8] border-b border-zinc-200/40 overflow-hidden" data-testid="reels-section">
-            <div className="container-x mb-12">
+        <section id="outlets" className="py-12 sm:py-20 bg-[#F4F6F8] border-b border-zinc-200/40 overflow-hidden" data-testid="reels-section">
+            <div className="container-x mb-8 sm:mb-12">
                 <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="text-center">
                     <p className="text-[11px] font-bold text-[#E31837] tracking-[0.2em] uppercase">// Outlet Integration Stream</p>
-                    <h2 className="font-display text-4xl md:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase">Servall in Action</h2>
-                    <p className="text-zinc-500 text-sm max-w-md mx-auto mt-2">Curated visual reviews streaming direct from our local authorized outlets. Hover any card to freeze playback.</p>
+                    <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase leading-none">Servall in Action</h2>
+                    <p className="text-zinc-500 text-xs sm:text-sm max-w-md mx-auto mt-2">Curated visual reviews streaming direct from our local authorized outlets. Hover any card to freeze playback.</p>
                 </motion.div>
             </div>
 
             <div className="relative marquee-mask group">
-                <div className="flex gap-5 animate-marquee-x w-max group-hover:[animation-play-state:paused]">
+                <div className="flex gap-4 sm:gap-5 animate-marquee-x w-max transform-gpu will-change-transform backface-hidden group-hover:[animation-play-state:paused]">
                     {loop.map((r, i) => <ReelCard key={`${r.id}-${i}`} reel={r} />)}
                 </div>
             </div>
 
-            <div className="text-center mt-10">
-                <Link to="/dealers" className="inline-flex items-center gap-1 bg-white border border-zinc-200 text-[#0A2540] text-[10px] font-black uppercase tracking-[0.18em] px-6 py-3 rounded-full shadow-md hover:bg-[#E31837] hover:text-white transition" data-testid="reels-view-all">
+            <div className="text-center mt-8 sm:mt-10 px-4">
+                <Link to="/dealers" className="inline-flex items-center gap-1 bg-white border border-zinc-200 text-[#0A2540] text-[10px] font-black uppercase tracking-[0.18em] px-5 sm:px-6 py-3 rounded-full shadow-md hover:bg-[#E31837] hover:text-white transition" data-testid="reels-view-all">
                     View All Store Archives (120+) →
                 </Link>
             </div>
@@ -337,15 +340,15 @@ const ReelsMarquee = () => {
 const YouTubeHub = ({ items }) => {
     if (!items || items.length === 0) return null;
     return (
-        <section id="youtube" className="bg-white py-20" data-testid="youtube-hub">
+        <section id="youtube" className="bg-white py-12 sm:py-20" data-testid="youtube-hub">
             <div className="container-x">
-                <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-12 border-l-4 border-[#E31837] pl-6">
+                <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-8 sm:mb-12 border-l-4 border-[#E31837] pl-4 sm:pl-6">
                     <p className="text-[11px] font-bold text-[#E31837] tracking-[0.2em] uppercase">// Servall Cinematic Logs</p>
-                    <h2 className="font-display text-4xl md:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase">YouTube Video Hub</h2>
-                    <p className="text-zinc-500 text-sm mt-2 max-w-xl">Watch detailed walkarounds, exhaust sound notes, and expert vehicle comparisons direct from our studio channels.</p>
+                    <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase leading-none">YouTube Video Hub</h2>
+                    <p className="text-zinc-500 text-xs sm:text-sm mt-2 max-w-xl">Watch detailed walkarounds, exhaust sound notes, and expert vehicle comparisons direct from our studio channels.</p>
                 </motion.div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 perspective-1400">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 perspective-1400">
                     {items.map((v, i) => {
                         const src = ytEmbed(v.youtube_url);
                         if (!src) return null;
@@ -356,18 +359,19 @@ const YouTubeHub = ({ items }) => {
                                 whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
                                 viewport={{ once: true, margin: "-60px" }}
                                 transition={{ duration: 0.55, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+                                className="transform-gpu"
                                 data-testid={`yt-${v.id}`}
                             >
                                 <Tilt3D max={8} scale={1.02}>
                                     <div className="group flex flex-col bg-[#F4F6F8] rounded-2xl border border-zinc-200/70 overflow-hidden transition-shadow duration-300 hover:shadow-[0_28px_60px_-20px_rgba(227,24,55,0.35)]">
                                         <div className="w-full aspect-video bg-zinc-900 relative">
-                                            <iframe className="w-full h-full" src={src} title={v.title} loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen />
+                                            <iframe className="w-full h-full" src={src} title={v.title} loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" />
                                         </div>
-                                        <div className="p-5 bg-white border-t border-zinc-100 flex flex-col gap-2 flex-1">
+                                        <div className="p-4 sm:p-5 bg-white border-t border-zinc-100 flex flex-col gap-2 flex-1">
                                             <span className="inline-flex items-center gap-1 text-[9px] font-black text-[#E31837] tracking-[0.18em] uppercase bg-[#E31837]/10 px-2 py-1 rounded-md w-fit">
                                                 <MapPin size={10} /> {v.location || v.outletName || "Servall Outlet"}
                                             </span>
-                                            <h3 className="text-sm font-black text-[#0A2540] uppercase tracking-tight leading-snug group-hover:text-[#E31837] transition-colors">{v.title}</h3>
+                                            <h3 className="text-xs sm:text-sm font-black text-[#0A2540] uppercase tracking-tight leading-snug group-hover:text-[#E31837] transition-colors line-clamp-2">{v.title}</h3>
                                             <a href={v.youtube_url} target="_blank" rel="noreferrer" className="mt-auto pt-2 flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-400 group-hover:text-[#0A2540] transition-colors" data-testid={`yt-launch-${v.id}`}>
                                                 <Youtube size={12} /> Launch Interactive Stream →
                                             </a>
@@ -396,17 +400,17 @@ const TrustBlock = () => {
     const [tab, setTab] = useState("standard");
     const active = TRUST_TABS.find((t) => t.key === tab);
     return (
-        <section className="bg-[#F4F6F8] border-t border-zinc-200/80 py-24 relative overflow-hidden" data-testid="trust-section">
+        <section className="bg-[#F4F6F8] border-t border-zinc-200/80 py-12 sm:py-24 relative overflow-hidden" data-testid="trust-section">
             <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#E31837]/8 blur-3xl pointer-events-none" />
-            <div className="container-x grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative">
-                <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="lg:col-span-5 space-y-5">
+            <div className="container-x grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative">
+                <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="lg:col-span-5 space-y-4 sm:space-y-5">
                     <p className="text-[11px] font-bold text-[#E31837] tracking-[0.2em] uppercase">// System Compliance Metrics</p>
-                    <h2 className="font-display text-5xl md:text-6xl xl:text-7xl tracking-tight text-[#0A2540] uppercase leading-[0.92]">
+                    <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl xl:text-7xl tracking-tight text-[#0A2540] uppercase leading-[0.92]">
                         <CountUp to={38} suffix="+" /> Outlets.<br />
                         <CountUp to={1} suffix=" Lakh+" /> Riders.<br />
                         <span className="text-zinc-300">One Vision.</span>
                     </h2>
-                    <p className="text-zinc-500 text-sm max-w-sm">We govern high-precision digital execution frameworks directly from state production units straight to your doorstep.</p>
+                    <p className="text-zinc-500 text-xs sm:text-sm max-w-sm">We govern high-precision digital execution frameworks directly from state production units straight to your doorstep.</p>
                 </motion.div>
 
                 <motion.div
@@ -415,7 +419,7 @@ const TrustBlock = () => {
                     viewport={{ once: true }}
                     transition={{ duration: 0.7, delay: 0.1 }}
                     style={{ transformStyle: "preserve-3d", perspective: 1200 }}
-                    className="lg:col-span-7 bg-white border border-zinc-200 rounded-[28px] p-6 md:p-10 shadow-[0_30px_80px_-20px_rgba(10,37,64,0.18)]"
+                    className="lg:col-span-7 bg-white border border-zinc-200 rounded-[20px] sm:rounded-[28px] p-5 sm:p-8 lg:p-10 shadow-[0_30px_80px_-20px_rgba(10,37,64,0.18)]"
                 >
                     <div className="flex border-b border-zinc-200 gap-6 text-[11px] font-black uppercase tracking-[0.14em] text-zinc-400 overflow-x-auto no-scrollbar">
                         {TRUST_TABS.map((t) => (
@@ -448,28 +452,28 @@ const TrustBlock = () => {
 
 /* ============== CTA BLOCK ============== */
 const CTABlock = () => (
-    <section id="contact" className="bg-[#0A2540] text-white py-24 px-6 relative overflow-hidden" data-testid="cta-block">
+    <section id="contact" className="bg-[#0A2540] text-white py-12 sm:py-24 px-4 sm:px-6 relative overflow-hidden" data-testid="cta-block">
         <motion.div
             animate={{ scale: [1, 1.15, 1] }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-[#E31837]/20 blur-3xl pointer-events-none"
+            className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-[#E31837]/20 blur-3xl pointer-events-none transform-gpu"
         />
         <motion.div
             animate={{ scale: [1, 1.1, 1] }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-            className="absolute -bottom-20 -left-20 w-96 h-96 rounded-full bg-[#E31837]/10 blur-3xl pointer-events-none"
+            className="absolute -bottom-20 -left-20 w-96 h-96 rounded-full bg-[#E31837]/10 blur-3xl pointer-events-none transform-gpu"
         />
-        <div className="max-w-4xl mx-auto text-center space-y-6 relative z-10">
-            <Sparkles className="w-8 h-8 text-[#E31837] mx-auto" />
-            <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="font-display text-4xl md:text-6xl uppercase tracking-tight leading-[0.95]">
+        <div className="max-w-4xl mx-auto text-center space-y-5 sm:space-y-6 relative z-10">
+            <Sparkles className="w-7 h-7 sm:w-8 sm:h-8 text-[#E31837] mx-auto" />
+            <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase tracking-tight leading-[0.95]">
                 Ready to Secure Your Next Two Wheeler?
             </motion.h2>
-            <p className="text-zinc-300 max-w-xl mx-auto text-sm md:text-base opacity-80">
+            <p className="text-zinc-300 max-w-xl mx-auto text-xs sm:text-sm md:text-base opacity-80">
                 Connect directly with our central allocation desk. No sales pitch, no follow-up spam. Just straight answers to specifications and immediate on-road quotes.
             </p>
             <div className="pt-2">
                 <MagneticButton strength={20}>
-                    <Link to="/dealers" className="inline-flex items-center gap-2 bg-[#E31837] text-white font-bold text-xs uppercase tracking-[0.16em] px-10 py-4 rounded-xl shadow-lg shadow-[#E31837]/40 hover:bg-white hover:text-[#0A2540] transition-all duration-300" data-testid="cta-book">
+                    <Link to="/dealers" className="inline-flex items-center gap-2 bg-[#E31837] text-white font-bold text-xs uppercase tracking-[0.16em] px-8 sm:px-10 py-4 rounded-xl shadow-lg shadow-[#E31837]/40 hover:bg-white hover:text-[#0A2540] transition-all duration-300" data-testid="cta-book">
                         Initiate Direct Showroom Booking Inquiries <ArrowRight size={14} />
                     </Link>
                 </MagneticButton>
@@ -531,9 +535,9 @@ const HomePage = () => {
                     className="absolute top-32 right-[5%] w-72 h-72 rounded-full bg-gradient-to-br from-[#E31837]/25 to-transparent blur-3xl pointer-events-none -z-10 animate-float-y"
                 />
 
-                <div className="container-x py-12 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative">
+                <div className="container-x py-8 md:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start lg:items-center min-h-0 relative">
                     <motion.div
-                        className="lg:col-span-5 space-y-6"
+                        className="lg:col-span-5 space-y-4 md:space-y-6"
                         initial={{ opacity: 0, x: -30 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -549,14 +553,14 @@ const HomePage = () => {
                             // Direct Factory Access · Welcome to the future of bike buying
                         </motion.span>
 
-                        <h1 className="font-display tracking-tight text-[#0A2540] uppercase leading-[0.95] text-[clamp(44px,6.5vw,84px)]">
+                        <h1 className="font-display tracking-tighter text-[#0A2540] uppercase leading-[0.95] text-4xl sm:text-5xl md:text-6xl lg:text-7xl">
                             {["Find Your", "Perfect Ride."].map((line, i) => (
                                 <motion.span
                                     key={line}
                                     initial={{ opacity: 0, y: 30, rotateX: -40 }}
                                     animate={{ opacity: 1, y: 0, rotateX: 0 }}
                                     transition={{ delay: 0.2 + i * 0.1, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                                    className="block"
+                                    className="block transform-gpu"
                                     style={{ transformStyle: "preserve-3d", transformOrigin: "50% 100%" }}
                                 >
                                     {line}
@@ -566,7 +570,7 @@ const HomePage = () => {
                                 initial={{ opacity: 0, y: 30, rotateX: -40 }}
                                 animate={{ opacity: 1, y: 0, rotateX: 0 }}
                                 transition={{ delay: 0.4, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                                className="block text-[#E31837]"
+                                className="block text-[#E31837] transform-gpu"
                                 style={{ transformStyle: "preserve-3d", transformOrigin: "50% 100%" }}
                             >
                                 Inspect in 360°.
@@ -592,7 +596,7 @@ const HomePage = () => {
                             </Link>
                         </motion.div>
 
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }} className="grid grid-cols-3 gap-6 pt-6 max-w-md">
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }} className="grid grid-cols-3 gap-4 sm:gap-6 pt-4 sm:pt-6 max-w-md">
                             {[
                                 { v: 45, suffix: "+", label: "Live Models", icon: Gauge },
                                 { v: 20, suffix: "+", label: "Brands", icon: Activity },
@@ -625,16 +629,16 @@ const HomePage = () => {
             <ServiceGrid />
 
             {/* FEATURED — 3D scrolling cards */}
-            <section id="inventory" className="py-20 bg-[#F4F6F8] relative" data-testid="featured-section">
+            <section id="inventory" className="py-12 sm:py-20 bg-[#F4F6F8] relative" data-testid="featured-section">
                 <div className="container-x">
-                    <div className="flex items-end justify-between mb-10 flex-wrap gap-3">
+                    <div className="flex items-end justify-between mb-8 sm:mb-10 flex-wrap gap-3">
                         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
                             <p className="text-[11px] uppercase tracking-[0.2em] text-[#E31837] font-bold">// Hot Right Now</p>
-                            <h2 className="font-display text-4xl md:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase">Featured Bikes</h2>
+                            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase leading-none">Featured Bikes</h2>
                         </motion.div>
-                        <Link to="/bikes?is_featured=true" className="inline-flex items-center gap-1 px-4 py-2 border border-[#0A2540] text-[#0A2540] text-xs font-black uppercase tracking-[0.14em] hover:bg-[#0A2540] hover:text-white transition" data-testid="featured-view-all">View All <ArrowRight size={12} /></Link>
+                        <Link to="/bikes?is_featured=true" className="inline-flex items-center gap-1 px-3 sm:px-4 py-2 border border-[#0A2540] text-[#0A2540] text-[10px] sm:text-xs font-black uppercase tracking-[0.14em] hover:bg-[#0A2540] hover:text-white transition" data-testid="featured-view-all">View All <ArrowRight size={12} /></Link>
                     </div>
-                    <div className="flex gap-5 overflow-x-auto no-scrollbar pb-4 -mx-4 px-4 perspective-1400">
+                    <div className="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar pb-4 -mx-4 px-4 perspective-1400">
                         {featured.map((b, i) => (
                             <motion.div
                                 key={b.id}
@@ -644,7 +648,7 @@ const HomePage = () => {
                                 whileHover={{ y: -10, rotateY: 4, scale: 1.02 }}
                                 transition={{ duration: 0.5, delay: i * 0.07, ease: [0.22, 1, 0.36, 1] }}
                                 style={{ transformStyle: "preserve-3d" }}
-                                className="flex-shrink-0 w-[280px] md:w-[320px]"
+                                className="flex-shrink-0 w-[260px] sm:w-[300px] lg:w-[320px] transform-gpu"
                             >
                                 <BikeCard bike={b} />
                             </motion.div>
@@ -661,13 +665,13 @@ const HomePage = () => {
 
             {/* UPCOMING */}
             {upcoming.length > 0 && (
-                <section className="py-20 bg-white" data-testid="upcoming-section">
+                <section className="py-12 sm:py-20 bg-white" data-testid="upcoming-section">
                     <div className="container-x">
-                        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-10">
+                        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-8 sm:mb-10">
                             <p className="text-[11px] uppercase tracking-[0.2em] text-[#E31837] font-bold">// Stay Tuned</p>
-                            <h2 className="font-display text-4xl md:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase">Coming Soon</h2>
+                            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase leading-none">Coming Soon</h2>
                         </motion.div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 perspective-1400">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 perspective-1400">
                             {upcoming.map((b, i) => (
                                 <motion.div
                                     key={b.id}
@@ -676,7 +680,7 @@ const HomePage = () => {
                                     viewport={{ once: true, margin: "-60px" }}
                                     transition={{ duration: 0.55, delay: i * 0.08 }}
                                     whileHover={{ y: -6 }}
-                                    className="relative"
+                                    className="relative transform-gpu"
                                 >
                                     <BikeCard bike={b} dimmed />
                                     <button onClick={() => { setNotifyBike(b); setNotifyOpen(true); }} className="absolute bottom-4 left-4 right-4 px-4 py-2 bg-[#E31837] text-white text-xs font-black uppercase tracking-[0.14em] rounded-full hover:bg-[#B81229] shadow-lg transition" data-testid={`notify-${b.id}`}>
@@ -691,16 +695,16 @@ const HomePage = () => {
 
             {/* News */}
             {news.length > 0 && (
-                <section className="py-20 bg-[#F4F6F8]" data-testid="news-section">
+                <section className="py-12 sm:py-20 bg-[#F4F6F8]" data-testid="news-section">
                     <div className="container-x">
-                        <div className="flex items-end justify-between mb-10 flex-wrap gap-3">
+                        <div className="flex items-end justify-between mb-8 sm:mb-10 flex-wrap gap-3">
                             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
                                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#E31837] font-bold">// Latest</p>
-                                <h2 className="font-display text-4xl md:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase">News & Blogs</h2>
+                                <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl tracking-wider text-[#0A2540] mt-2 uppercase leading-none">News & Blogs</h2>
                             </motion.div>
-                            <Link to="/news" className="inline-flex items-center gap-1 px-4 py-2 border border-[#0A2540] text-[#0A2540] text-xs font-black uppercase tracking-[0.14em] hover:bg-[#0A2540] hover:text-white transition" data-testid="news-view-all">View All <ArrowRight size={12} /></Link>
+                            <Link to="/news" className="inline-flex items-center gap-1 px-3 sm:px-4 py-2 border border-[#0A2540] text-[#0A2540] text-[10px] sm:text-xs font-black uppercase tracking-[0.14em] hover:bg-[#0A2540] hover:text-white transition" data-testid="news-view-all">View All <ArrowRight size={12} /></Link>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 perspective-1400">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 perspective-1400">
                             {news.map((a, i) => (
                                 <motion.div
                                     key={a.id}

@@ -352,10 +352,6 @@ html, body {
     pointer-events: none;
     z-index: 0;
 }
-.hero-glow > * {
-    position: relative;
-    z-index: 1;
-}
 
 /* Top ticker animation */
 @keyframes marquee {
@@ -402,11 +398,14 @@ input[type="range"]::-moz-range-thumb {
 
 /* Marquee infinite scroll */
 @keyframes marquee-x {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
 }
 .animate-marquee-x {
     animation: marquee-x 40s linear infinite;
+    will-change: transform;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0);
 }
 .marquee-mask {
     mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
