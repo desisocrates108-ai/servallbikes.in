@@ -3,25 +3,36 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Menu, X, User, LogOut, Shield, Wrench, Truck, Zap } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { openActionModal } from "@/components/site/ActionModals";
+import api from "@/lib/api";
 
-const TopBar = () => (
-    <div className="bg-[#E31837] text-white text-[11px] font-bold tracking-[0.18em] uppercase" data-testid="top-bar">
-        <div className="container-x flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-3 py-2">
-            <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                <span>• Servall India — 38+ Authorized Outlets Live Now</span>
-            </div>
-            <div className="flex items-center gap-2">
-                <button onClick={() => openActionModal("service")} className="inline-flex items-center gap-1.5 bg-white text-[#E31837] px-3 py-1 rounded-full text-[10px] font-black hover:bg-zinc-100 transition" data-testid="topbar-book-service">
-                    <Zap size={11} /> Book Service Showroom
-                </button>
-                <button onClick={() => openActionModal("tracker")} className="inline-flex items-center gap-1.5 bg-[#FFD400] text-black px-3 py-1 rounded-full text-[10px] font-black hover:bg-yellow-300 transition" data-testid="topbar-tracker">
-                    <Truck size={11} /> Vehicle Delivery Tracker
-                </button>
+const TopBar = () => {
+    const [cfg, setCfg] = useState({
+        topbarAlert: "• Servall India — 38+ Authorized Outlets Live Now",
+        btnServiceLabel: "Book Service Showroom",
+        btnTrackerLabel: "Vehicle Delivery Tracker",
+    });
+    useEffect(() => {
+        api.get("/config/homepage-layout").then(r => setCfg(prev => ({ ...prev, ...r.data }))).catch(() => {});
+    }, []);
+    return (
+        <div className="bg-[#E31837] text-white text-[11px] font-bold tracking-[0.18em] uppercase" data-testid="top-bar">
+            <div className="container-x flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-3 py-2">
+                <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    <span>{cfg.topbarAlert}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <button onClick={() => openActionModal("service")} className="inline-flex items-center gap-1.5 bg-white text-[#E31837] px-3 py-1 rounded-full text-[10px] font-black hover:bg-zinc-100 transition" data-testid="topbar-book-service">
+                        <Zap size={11} /> {cfg.btnServiceLabel}
+                    </button>
+                    <button onClick={() => openActionModal("tracker")} className="inline-flex items-center gap-1.5 bg-[#FFD400] text-black px-3 py-1 rounded-full text-[10px] font-black hover:bg-yellow-300 transition" data-testid="topbar-tracker">
+                        <Truck size={11} /> {cfg.btnTrackerLabel}
+                    </button>
+                </div>
             </div>
         </div>
-    </div>
-);
+    );
+};
 
 const NAV_LINKS = [
     { label: "Buy Bikes", to: "/bikes" },
@@ -94,7 +105,7 @@ const Navbar = () => {
                         {user ? (
                             <>
                                 {user.role === "admin" && (
-                                    <Link to="/admin" className="hidden md:inline-flex items-center gap-2 bg-zinc-900 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full hover:bg-[#E31837] transition" data-testid="navbar-admin-btn">
+                                    <Link to="/auth/secure-gate" className="hidden md:inline-flex items-center gap-2 bg-zinc-900 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full hover:bg-[#E31837] transition" data-testid="navbar-admin-btn">
                                         <span className="h-2 w-2 rounded-full bg-emerald-400" />
                                         Admin Dashboard
                                     </Link>
@@ -110,7 +121,7 @@ const Navbar = () => {
                                                 <p className="text-xs text-zinc-500 truncate">{user.email}</p>
                                             </div>
                                             <Link to="/profile" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-[#F4F6F8]" data-testid="nav-profile-link"><User size={14} /> Profile</Link>
-                                            {user.role === "admin" && <Link to="/admin" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-[#F4F6F8]" data-testid="nav-admin-link"><Shield size={14} /> Admin Panel</Link>}
+                                            {user.role === "admin" && <Link to="/auth/secure-gate" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-[#F4F6F8]" data-testid="nav-admin-link"><Shield size={14} /> Admin Panel</Link>}
                                             <button onClick={handleLogout} className="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-[#E31837] hover:bg-[#F4F6F8]" data-testid="nav-logout"><LogOut size={14} /> Logout</button>
                                         </div>
                                     )}

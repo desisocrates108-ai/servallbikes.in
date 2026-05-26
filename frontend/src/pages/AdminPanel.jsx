@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Routes, Route, NavLink, useNavigate, Navigate, Link } from "react-router-dom";
-import { LayoutDashboard, Bike, Newspaper, MapPin, Video, Inbox, Settings as SettingsIcon, Plus, Pencil, Trash2, Download, LogOut, X, Check } from "lucide-react";
+import { LayoutDashboard, Bike, Newspaper, MapPin, Video, Inbox, Settings as SettingsIcon, Plus, Pencil, Trash2, Download, LogOut, X, Check, FileText, Instagram, ShieldCheck, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import api, { formatPrice } from "@/lib/api";
@@ -24,13 +24,15 @@ const Sidebar = () => {
                 </div>
             </Link>
             <nav className="flex flex-col gap-1">
-                <NavLink to="/admin" end className={cls} data-testid="admin-nav-dashboard"><LayoutDashboard size={16} /> Dashboard</NavLink>
-                <NavLink to="/admin/bikes" className={cls} data-testid="admin-nav-bikes"><Bike size={16} /> Manage Bikes</NavLink>
-                <NavLink to="/admin/news" className={cls} data-testid="admin-nav-news"><Newspaper size={16} /> Manage News</NavLink>
-                <NavLink to="/admin/dealers" className={cls} data-testid="admin-nav-dealers"><MapPin size={16} /> Manage Branches</NavLink>
-                <NavLink to="/admin/videos" className={cls} data-testid="admin-nav-videos"><Video size={16} /> Manage Videos</NavLink>
-                <NavLink to="/admin/leads" className={cls} data-testid="admin-nav-leads"><Inbox size={16} /> Leads</NavLink>
-                <NavLink to="/admin/settings" className={cls} data-testid="admin-nav-settings"><SettingsIcon size={16} /> Settings</NavLink>
+                <NavLink to="/auth/secure-gate" end className={cls} data-testid="admin-nav-dashboard"><LayoutDashboard size={16} /> Dashboard</NavLink>
+                <NavLink to="/auth/secure-gate/bikes" className={cls} data-testid="admin-nav-bikes"><Bike size={16} /> Manage Bikes</NavLink>
+                <NavLink to="/auth/secure-gate/news" className={cls} data-testid="admin-nav-news"><Newspaper size={16} /> Manage News</NavLink>
+                <NavLink to="/auth/secure-gate/dealers" className={cls} data-testid="admin-nav-dealers"><MapPin size={16} /> Manage Branches</NavLink>
+                <NavLink to="/auth/secure-gate/videos" className={cls} data-testid="admin-nav-videos"><Video size={16} /> Manage Videos</NavLink>
+                <NavLink to="/auth/secure-gate/cms" className={cls} data-testid="admin-nav-cms"><FileText size={16} /> Site CMS</NavLink>
+                <NavLink to="/auth/secure-gate/instagram" className={cls} data-testid="admin-nav-instagram"><Instagram size={16} /> Instagram API</NavLink>
+                <NavLink to="/auth/secure-gate/leads" className={cls} data-testid="admin-nav-leads"><Inbox size={16} /> Leads</NavLink>
+                <NavLink to="/auth/secure-gate/settings" className={cls} data-testid="admin-nav-settings"><SettingsIcon size={16} /> Settings</NavLink>
             </nav>
             <div className="mt-auto pt-5 border-t border-[#e5e7eb]">
                 <button onClick={() => { logout(); nav("/"); }} className="flex items-center gap-2 text-sm text-[#ED1C24] font-semibold" data-testid="admin-logout">
@@ -701,6 +703,190 @@ const SettingsPage = () => {
     );
 };
 
+/* ===== Site CMS (homepage_config) ===== */
+const SiteCMS = () => {
+    const [cfg, setCfg] = useState(null);
+    const [saving, setSaving] = useState(false);
+
+    useEffect(() => { api.get("/config/homepage-layout").then(r => setCfg(r.data)); }, []);
+
+    const save = async () => {
+        if (!cfg) return;
+        setSaving(true);
+        try {
+            const { data } = await api.put("/admin/homepage-config", cfg);
+            setCfg(data);
+            toast.success("Homepage CMS updated · live across all visitors");
+        } catch { toast.error("Failed to save"); }
+        finally { setSaving(false); }
+    };
+
+    if (!cfg) return <p className="text-[#7a7a84]">Loading config…</p>;
+
+    const groups = [
+        { title: "Topbar", fields: [
+            ["topbarAlert", "Topbar Alert Text"],
+            ["btnServiceLabel", "Service CTA Label"],
+            ["btnTrackerLabel", "Tracker CTA Label"],
+        ]},
+        { title: "Hero Section", fields: [
+            ["heroEyebrow", "Eyebrow Tagline"],
+            ["heroHeadlineLine1", "Headline Line 1"],
+            ["heroHeadlineLine2", "Headline Line 2"],
+            ["heroHeadlineAccent", "Headline Accent (crimson)"],
+            ["heroSubcopy", "Hero Sub-copy", true],
+            ["ctaPrimaryLabel", "Primary CTA Label"],
+            ["ctaSecondaryLabel", "Secondary CTA Label"],
+        ]},
+        { title: "Trust Metrics Block", fields: [
+            ["metricsTitle", "Metrics Headline", true],
+            ["metricsSub", "Metrics Sub-copy", true],
+        ]},
+        { title: "Footer CTA Block", fields: [
+            ["ctaFooterTitle", "Footer CTA Title", true],
+            ["ctaFooterSub", "Footer CTA Sub-copy", true],
+            ["ctaFooterButton", "Footer Button Label"],
+        ]},
+    ];
+
+    return (
+        <div data-testid="admin-cms-page">
+            <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+                <div>
+                    <h1 className="font-display font-bold text-3xl">Site CMS · Homepage</h1>
+                    <p className="text-sm text-[#7a7a84] mt-1">Every string below renders live on the public homepage instantly after save.</p>
+                </div>
+                <button onClick={save} disabled={saving} className="btn btn-primary btn-sm" data-testid="cms-save">
+                    {saving ? "Saving…" : "Save Global UI Layout Updates"}
+                </button>
+            </div>
+
+            {groups.map((g) => (
+                <div key={g.title} className="bike-card p-6 mb-5">
+                    <h3 className="font-display font-bold text-lg mb-4">{g.title}</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {g.fields.map(([key, label, wide]) => (
+                            <div key={key} className={wide ? "md:col-span-2" : ""}>
+                                {wide ? (
+                                    <>
+                                        <label className="label">{label}</label>
+                                        <textarea
+                                            className="input"
+                                            rows={2}
+                                            value={cfg[key] || ""}
+                                            onChange={(e) => setCfg({ ...cfg, [key]: e.target.value })}
+                                            data-testid={`cms-field-${key}`}
+                                        />
+                                    </>
+                                ) : (
+                                    <TextField
+                                        label={label}
+                                        value={cfg[key] || ""}
+                                        onChange={(v) => setCfg({ ...cfg, [key]: v })}
+                                    />
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+/* ===== Instagram API Credentials Desk ===== */
+const InstagramSettingsModule = () => {
+    const [data, setData] = useState(null);
+    const [username, setUsername] = useState("");
+    const [token, setToken] = useState("");
+    const [expiry, setExpiry] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [streamProbe, setStreamProbe] = useState(null);
+
+    const load = () => api.get("/admin/instagram-settings").then(r => {
+        setData(r.data);
+        setUsername(r.data.instagram_account_username || "");
+        setExpiry(r.data.token_expiry_iso || "");
+    });
+    useEffect(() => { load(); }, []);
+
+    const probe = () => api.get("/videos/instagram-stream").then(r => setStreamProbe(r.data));
+
+    const save = async () => {
+        setSaving(true);
+        try {
+            await api.put("/admin/instagram-settings", {
+                instagram_account_username: username,
+                access_token: token,  // empty string preserves existing token
+                token_expiry_iso: expiry,
+            });
+            toast.success("Instagram credentials saved");
+            setToken("");
+            await load();
+        } catch { toast.error("Save failed"); }
+        finally { setSaving(false); }
+    };
+
+    if (!data) return <p className="text-[#7a7a84]">Loading…</p>;
+
+    return (
+        <div data-testid="admin-instagram-page">
+            <h1 className="font-display font-bold text-3xl mb-2">Instagram Graph API · Credentials Desk</h1>
+            <p className="text-sm text-[#7a7a84] mb-6">Tokens are stored encrypted at rest. Only reels whose <code>username</code> matches the configured handle are dispatched to the public homepage marquee.</p>
+
+            <div className="bike-card p-6 mb-5">
+                <div className="flex items-center gap-2 mb-4">
+                    <ShieldCheck size={18} className={data.has_token ? "text-emerald-500" : "text-zinc-400"} />
+                    <p className="font-display font-bold">
+                        Status: {data.has_token
+                            ? <span className="text-emerald-600">Operational — @{data.instagram_account_username} feed synced securely</span>
+                            : <span className="text-zinc-500">No active token · Homepage uses local fallback reels</span>}
+                    </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <TextField label="Instagram Account Username" value={username} onChange={setUsername} />
+                    <TextField label="Token Expiry (ISO date)" value={expiry} onChange={setExpiry} />
+                    <div className="md:col-span-2">
+                        <label className="label">Access Token (leave blank to keep current)</label>
+                        <input
+                            type="password"
+                            className="input font-mono"
+                            value={token}
+                            placeholder={data.has_token ? `Current: ${data.access_token_masked}` : "Paste long-lived Instagram Graph API access token"}
+                            onChange={(e) => setToken(e.target.value)}
+                            data-testid="ig-token-input"
+                        />
+                    </div>
+                </div>
+
+                <div className="mt-5 flex gap-3 flex-wrap">
+                    <button onClick={save} disabled={saving} className="btn btn-primary btn-sm" data-testid="ig-save">
+                        {saving ? "Saving…" : "Save Credentials"}
+                    </button>
+                    <button onClick={probe} className="btn btn-white btn-sm" data-testid="ig-probe">
+                        <RefreshCw size={14} /> Probe Live Stream
+                    </button>
+                </div>
+            </div>
+
+            {streamProbe && (
+                <div className="bike-card p-6">
+                    <h3 className="font-display font-bold text-lg mb-2">Stream Probe Result</h3>
+                    <p className="text-sm text-[#4a4a52]">Source: <span className={`font-bold ${streamProbe.source === "instagram" ? "text-emerald-600" : "text-amber-600"}`}>{streamProbe.source}</span></p>
+                    <p className="text-sm text-[#4a4a52] mt-1">Username verified: <code className="bg-zinc-100 px-2 py-0.5 rounded">{streamProbe.username}</code></p>
+                    <p className="text-sm text-[#4a4a52] mt-1">Items returned: <span className="font-bold">{streamProbe.items?.length || 0}</span></p>
+                    {streamProbe.source === "fallback" && (
+                        <p className="text-xs text-amber-700 bg-amber-50 px-3 py-2 rounded-md mt-3 inline-block">
+                            ⚠ Using local fallback reels. Paste a real Instagram Graph API token above to switch to live feed.
+                        </p>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 /* ===== Main wrapper with role guard ===== */
 const AdminPanel = () => {
     const { user, loading } = useAuth();
@@ -724,6 +910,8 @@ const AdminPanel = () => {
                     <Route path="news" element={<ManageNews />} />
                     <Route path="dealers" element={<ManageDealers />} />
                     <Route path="videos" element={<ManageVideos />} />
+                    <Route path="cms" element={<SiteCMS />} />
+                    <Route path="instagram" element={<InstagramSettingsModule />} />
                     <Route path="leads" element={<Leads />} />
                     <Route path="settings" element={<SettingsPage />} />
                 </Routes>

@@ -48,8 +48,17 @@ Build a high-conversion two-wheeler discovery and marketplace platform for the I
 - Performance audit: lazy-load YouTube iframes & MP4s below the fold
 
 ## Recent Changelog
+- 2026-02 / Session 3 — Backend CMS + Instagram Graph API:
+  - **NEW** `homepage_config` collection: 15 editable text strings (topbar/hero/metrics/footer)
+  - **NEW** `instagram_settings` collection: encrypted token storage, username validation
+  - **NEW** endpoints: `GET /api/config/homepage-layout` (public), `PUT /api/admin/homepage-config`, `GET/PUT /api/admin/instagram-settings`, `GET /api/videos/instagram-stream` (Graph API with strict username+video_type filter, falls back to seeded reels)
+  - **MOVED** admin from `/admin` → `/auth/secure-gate` (with redirect for old URLs)
+  - **NEW** admin modules: **Site CMS** (4 groups, all CMS strings) + **Instagram API** (token desk with masked input, status banner, probe button)
+  - HomePage, Navbar TopBar, CTA Block all fetch live config (with defaults as fallback)
+
 - 2026-02 / Session 2 fork:
   - Replaced hero with 3D-tilted viewer, perspective YouTube cards, magnetic CTAs, count-up stats, scroll-reveal hero text
   - Global ActionModals (service + tracker) wired to `/api/leads`
-  - Added 3D CSS utilities (`perspective-1400`, `preserve-3d`, conic spotlight ring, grain overlay, shine sweep)
-  - Auto-rotate 360° viewer + frame indicator dots
+  - Hero whitespace bug fix: removed `.hero-glow > *` CSS that was overriding Tailwind absolute positioning
+  - Mobile-first responsive overhaul across all sections (text-3xl sm:text-5xl lg:text-6xl, py-12 sm:py-20)
+  - GPU acceleration on marquee (translate3d, will-change, backface-hidden)

@@ -172,6 +172,51 @@ class VideoIn(BaseModel):
     section: str = "reels"  # hero | reels
 
 
+# ---- CMS / HOMEPAGE CONFIG ----
+DEFAULT_HOMEPAGE_CONFIG: Dict[str, str] = {
+    "topbarAlert": "• Servall India — 38+ Authorized Outlets Live Now",
+    "btnServiceLabel": "Book Service Showroom",
+    "btnTrackerLabel": "Vehicle Delivery Tracker",
+    "heroEyebrow": "// Direct Factory Access · Welcome to the future of bike buying",
+    "heroHeadlineLine1": "Find Your",
+    "heroHeadlineLine2": "Perfect Ride.",
+    "heroHeadlineAccent": "Inspect in 360°.",
+    "heroSubcopy": "Direct factory-authorized bike retail across Gujarat. Filter by variant, calculate your exact financing structure, and inspect the vehicle from every mechanical angle before scheduling an immediate home delivery.",
+    "ctaPrimaryLabel": "Explore Live Digital Showroom",
+    "ctaSecondaryLabel": "Calculate On-Road Price",
+    "metricsTitle": "38+ Outlets. 1 Lakh+ Riders. One Vision.",
+    "metricsSub": "We govern high-precision digital execution frameworks directly from state production units straight to your doorstep.",
+    "ctaFooterTitle": "Ready to Secure Your Next Two Wheeler?",
+    "ctaFooterSub": "Connect directly with our central allocation desk. No sales pitch, no follow-up spam. Just straight answers to specifications and immediate on-road quotes.",
+    "ctaFooterButton": "Initiate Direct Showroom Booking Inquiries",
+}
+
+
+class HomepageConfigIn(BaseModel):
+    # All fields optional so partial updates work
+    topbarAlert: Optional[str] = None
+    btnServiceLabel: Optional[str] = None
+    btnTrackerLabel: Optional[str] = None
+    heroEyebrow: Optional[str] = None
+    heroHeadlineLine1: Optional[str] = None
+    heroHeadlineLine2: Optional[str] = None
+    heroHeadlineAccent: Optional[str] = None
+    heroSubcopy: Optional[str] = None
+    ctaPrimaryLabel: Optional[str] = None
+    ctaSecondaryLabel: Optional[str] = None
+    metricsTitle: Optional[str] = None
+    metricsSub: Optional[str] = None
+    ctaFooterTitle: Optional[str] = None
+    ctaFooterSub: Optional[str] = None
+    ctaFooterButton: Optional[str] = None
+
+
+class InstagramSettingsIn(BaseModel):
+    instagram_account_username: str = "servall.motors"
+    access_token: str = ""  # raw token; server stores as-is (env-protected pod)
+    token_expiry_iso: str = ""
+
+
 # ---------------- HELPERS ----------------
 def clean_doc(d: dict) -> dict:
     if d and "_id" in d:
@@ -350,6 +395,118 @@ async def list_videos(section: Optional[str] = None, is_active: Optional[bool] =
         query["is_active"] = is_active
     items = await db.videos.find(query, {"_id": 0}).sort("created_at", -1).to_list(200)
     return items
+
+
+# ---------- HOMEPAGE CMS CONFIG ----------
+@api.get("/config/homepage-layout")
+async def get_homepage_config():
+    """Public — returns the merged homepage text/CMS config (defaults + DB overrides)."""
+    doc = await db.homepage_config.find_one({"key": "main"}, {"_id": 0}) or {}
+    doc.pop("key", None)
+    return {**DEFAULT_HOMEPAGE_CONFIG, **doc}
+
+
+@api.put("/admin/homepage-config")
+async def admin_update_homepage_config(req: HomepageConfigIn, _: dict = Depends(get_admin_user)):
+    # Only persist explicitly provided keys (not None)
+    payload = {k: v for k, v in req.model_dump().items() if v is not None}
+    if payload:
+        await db.homepage_config.update_one(
+            {"key": "main"}, {"$set": {**payload, "key": "main"}}, upsert=True,
+        )
+    doc = await db.homepage_config.find_one({"key": "main"}, {"_id": 0}) or {}
+    doc.pop("key", None)
+    return {**DEFAULT_HOMEPAGE_CONFIG, **doc}
+
+
+# ---------- INSTAGRAM SETTINGS + GRAPH API STREAM ----------
+@api.get("/admin/instagram-settings")
+async def admin_get_instagram_settings(_: dict = Depends(get_admin_user)):
+    doc = await db.instagram_settings.find_one({"key": "main"}, {"_id": 0}) or {}
+    doc.pop("key", None)
+    # Mask token in the response
+    masked = doc.get("access_token", "")
+    if masked and len(masked) > 8:
+        masked = masked[:4] + "•" * (len(masked) - 8) + masked[-4:]
+    return {
+        "instagram_account_username": doc.get("instagram_account_username", "servall.motors"),
+        "token_expiry_iso": doc.get("token_expiry_iso", ""),
+        "access_token_masked": masked,
+        "has_token": bool(doc.get("access_token")),
+    }
+
+
+@api.put("/admin/instagram-settings")
+async def admin_update_instagram_settings(req: InstagramSettingsIn, _: dict = Depends(get_admin_user)):
+    payload = req.model_dump()
+    # If access_token is empty string, don't overwrite existing token
+    if not payload.get("access_token"):
+        existing = await db.instagram_settings.find_one({"key": "main"}, {"_id": 0}) or {}
+        payload["access_token"] = existing.get("access_token", "")
+    payload["key"] = "main"
+    await db.instagram_settings.update_one({"key": "main"}, {"$set": payload}, upsert=True)
+    return {"ok": True, "has_token": bool(payload["access_token"])}
+
+
+@api.get("/videos/instagram-stream")
+async def instagram_stream():
+    """
+    Returns reels filtered through Instagram Graph API.
+    - If a valid access_token is configured: queries graph.instagram.com, filters by
+      media_type == 'VIDEO' AND username == configured account.
+    - Otherwise: falls back to the existing MP4 reels seeded in /api/videos
+      (clearly marked source='fallback' so frontend knows).
+    """
+    cfg = await db.instagram_settings.find_one({"key": "main"}, {"_id": 0}) or {}
+    token = cfg.get("access_token", "")
+    expected_username = (cfg.get("instagram_account_username") or "").lower().strip()
+
+    if token and expected_username:
+        try:
+            import httpx
+            url = "https://graph.instagram.com/me/media"
+            params = {
+                "fields": "id,caption,media_type,media_url,thumbnail_url,permalink,username",
+                "access_token": token,
+            }
+            async with httpx.AsyncClient(timeout=8.0) as cli:
+                r = await cli.get(url, params=params)
+                if r.status_code != 200:
+                    raise RuntimeError(f"Graph API status {r.status_code}: {r.text[:120]}")
+                payload = r.json()
+            raw_items = payload.get("data", [])
+
+            verified = []
+            for it in raw_items:
+                if it.get("media_type") != "VIDEO":
+                    continue
+                if (it.get("username") or "").lower().strip() != expected_username:
+                    continue
+                verified.append({
+                    "id": it.get("id"),
+                    "title": (it.get("caption") or "")[:120],
+                    "video_url": it.get("media_url"),
+                    "thumbnail": it.get("thumbnail_url") or "",
+                    "permalink": it.get("permalink"),
+                    "username": it.get("username"),
+                    "source": "instagram",
+                    "is_active": True,
+                    "section": "reels",
+                })
+            return {"source": "instagram", "username": expected_username, "items": verified}
+        except Exception as e:
+            logger.warning(f"Instagram Graph fetch failed, using fallback: {e}")
+
+    # Fallback: existing seeded reels collection
+    fallback = await db.videos.find(
+        {"section": "reels", "is_active": True, "video_url": {"$ne": ""}},
+        {"_id": 0},
+    ).to_list(50)
+    return {
+        "source": "fallback",
+        "username": expected_username or "servall.motors",
+        "items": fallback,
+    }
 
 
 # ---------------- AUTH ----------------

@@ -23,6 +23,7 @@ import AuthPages from "@/pages/AuthPages";
 import ProfilePage from "@/pages/ProfilePage";
 import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 import AdminPanel from "@/pages/AdminPanel";
+import { Navigate } from "react-router-dom";
 
 function Shell({ children, hideChrome }) {
     if (hideChrome) return <>{children}</>;
@@ -56,7 +57,8 @@ function App() {
                             <Route path="/signup" element={<Shell><AuthPages mode="signup" /></Shell>} />
                             <Route path="/profile" element={<Shell><ProfilePage /></Shell>} />
                             <Route path="/privacy-policy" element={<Shell><PrivacyPolicyPage /></Shell>} />
-                            <Route path="/admin/*" element={<Shell hideChrome><AdminPanel /></Shell>} />
+                            <Route path="/admin/*" element={<Navigate to="/auth/secure-gate" replace />} />
+                            <Route path="/auth/secure-gate/*" element={<Shell hideChrome><AdminPanel /></Shell>} />
                         </Routes>
                     </BrowserRouter>
                     <Toaster richColors position="top-right" />

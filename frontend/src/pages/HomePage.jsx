@@ -451,7 +451,7 @@ const TrustBlock = () => {
 };
 
 /* ============== CTA BLOCK ============== */
-const CTABlock = () => (
+const CTABlock = ({ cms = {} }) => (
     <section id="contact" className="bg-[#0A2540] text-white py-12 sm:py-24 px-4 sm:px-6 relative overflow-hidden" data-testid="cta-block">
         <motion.div
             animate={{ scale: [1, 1.15, 1] }}
@@ -466,15 +466,15 @@ const CTABlock = () => (
         <div className="max-w-4xl mx-auto text-center space-y-5 sm:space-y-6 relative z-10">
             <Sparkles className="w-7 h-7 sm:w-8 sm:h-8 text-[#E31837] mx-auto" />
             <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase tracking-tight leading-[0.95]">
-                Ready to Secure Your Next Two Wheeler?
+                {cms.ctaFooterTitle || "Ready to Secure Your Next Two Wheeler?"}
             </motion.h2>
             <p className="text-zinc-300 max-w-xl mx-auto text-xs sm:text-sm md:text-base opacity-80">
-                Connect directly with our central allocation desk. No sales pitch, no follow-up spam. Just straight answers to specifications and immediate on-road quotes.
+                {cms.ctaFooterSub || "Connect directly with our central allocation desk. No sales pitch, no follow-up spam. Just straight answers to specifications and immediate on-road quotes."}
             </p>
             <div className="pt-2">
                 <MagneticButton strength={20}>
                     <Link to="/dealers" className="inline-flex items-center gap-2 bg-[#E31837] text-white font-bold text-xs uppercase tracking-[0.16em] px-8 sm:px-10 py-4 rounded-xl shadow-lg shadow-[#E31837]/40 hover:bg-white hover:text-[#0A2540] transition-all duration-300" data-testid="cta-book">
-                        Initiate Direct Showroom Booking Inquiries <ArrowRight size={14} />
+                        {cms.ctaFooterButton || "Initiate Direct Showroom Booking Inquiries"} <ArrowRight size={14} />
                     </Link>
                 </MagneticButton>
             </div>
@@ -491,6 +491,18 @@ const HomePage = () => {
     const [ytItems, setYtItems] = useState([]);
     const [notifyOpen, setNotifyOpen] = useState(false);
     const [notifyBike, setNotifyBike] = useState(null);
+    const [cms, setCms] = useState({
+        heroEyebrow: "// Direct Factory Access · Welcome to the future of bike buying",
+        heroHeadlineLine1: "Find Your",
+        heroHeadlineLine2: "Perfect Ride.",
+        heroHeadlineAccent: "Inspect in 360°.",
+        heroSubcopy: "Direct factory-authorized bike retail across Gujarat. Filter by variant, calculate your exact financing structure, and inspect the vehicle from every mechanical angle before scheduling an immediate home delivery.",
+        ctaPrimaryLabel: "Explore Live Digital Showroom",
+        ctaSecondaryLabel: "Calculate On-Road Price",
+        ctaFooterTitle: "Ready to Secure Your Next Two Wheeler?",
+        ctaFooterSub: "Connect directly with our central allocation desk. No sales pitch, no follow-up spam. Just straight answers to specifications and immediate on-road quotes.",
+        ctaFooterButton: "Initiate Direct Showroom Booking Inquiries",
+    });
 
     // Hero parallax
     const heroRef = useRef(null);
@@ -500,6 +512,7 @@ const HomePage = () => {
     const heroOrbY = useTransform(heroProgress, [0, 1], [0, -80]);
 
     useEffect(() => {
+        api.get("/config/homepage-layout").then(r => setCms(prev => ({ ...prev, ...r.data }))).catch(() => {});
         api.get("/bikes?is_featured=true&limit=8").then((r) => {
             const items = r.data.items || [];
             setShowcase(items);
@@ -550,13 +563,13 @@ const HomePage = () => {
                             className="text-[11px] font-bold text-[#E31837] tracking-[0.18em] uppercase inline-block bg-[#E31837]/5 px-3 py-1 rounded-md"
                             data-testid="hero-eyebrow"
                         >
-                            // Direct Factory Access · Welcome to the future of bike buying
+                            {cms.heroEyebrow}
                         </motion.span>
 
                         <h1 className="font-display tracking-tighter text-[#0A2540] uppercase leading-[0.95] text-4xl sm:text-5xl md:text-6xl lg:text-7xl">
-                            {["Find Your", "Perfect Ride."].map((line, i) => (
+                            {[cms.heroHeadlineLine1, cms.heroHeadlineLine2].map((line, i) => (
                                 <motion.span
-                                    key={line}
+                                    key={`${line}-${i}`}
                                     initial={{ opacity: 0, y: 30, rotateX: -40 }}
                                     animate={{ opacity: 1, y: 0, rotateX: 0 }}
                                     transition={{ delay: 0.2 + i * 0.1, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -573,7 +586,7 @@ const HomePage = () => {
                                 className="block text-[#E31837] transform-gpu"
                                 style={{ transformStyle: "preserve-3d", transformOrigin: "50% 100%" }}
                             >
-                                Inspect in 360°.
+                                {cms.heroHeadlineAccent}
                             </motion.span>
                         </h1>
 
@@ -581,18 +594,18 @@ const HomePage = () => {
                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 }}
                             className="text-zinc-600 text-sm md:text-base leading-relaxed max-w-md"
                         >
-                            Direct factory-authorized bike retail across Gujarat. Filter by variant, calculate your exact financing structure, and inspect the vehicle from every mechanical angle before scheduling an immediate home delivery.
+                            {cms.heroSubcopy}
                         </motion.p>
 
                         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} className="flex flex-col sm:flex-row gap-3 pt-2">
                             <MagneticButton strength={14}>
                                 <Link to="/bikes" className="inline-flex items-center gap-2 bg-[#E31837] text-white font-bold text-xs uppercase tracking-[0.14em] px-7 py-3.5 rounded-xl shadow-lg shadow-[#E31837]/25 hover:bg-[#0A2540] hover:shadow-xl transition-all duration-300 group shine-overlay relative overflow-hidden" data-testid="hero-cta-primary">
-                                    Explore Live Digital Showroom
+                                    {cms.ctaPrimaryLabel}
                                     <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
                                 </Link>
                             </MagneticButton>
                             <Link to="/emi" className="inline-flex items-center gap-2 border border-zinc-300 text-[#0A2540] font-bold text-xs uppercase tracking-[0.14em] px-7 py-3.5 rounded-xl hover:bg-zinc-50 hover:border-[#0A2540] transition-all" data-testid="hero-cta-secondary">
-                                Calculate On-Road Price
+                                {cms.ctaSecondaryLabel}
                             </Link>
                         </motion.div>
 
@@ -733,7 +746,7 @@ const HomePage = () => {
                 </section>
             )}
 
-            <CTABlock />
+            <CTABlock cms={cms} />
 
             <LeadModal open={notifyOpen} onOpenChange={setNotifyOpen} intent="price_drop" bike={notifyBike} />
         </div>
