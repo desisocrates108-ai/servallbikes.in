@@ -40,3 +40,22 @@ export const ytThumb = (url) => {
     const m = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
     return m ? `https://img.youtube.com/vi/${m[1]}/maxresdefault.jpg` : "";
 };
+
+// Resolve uploaded file paths (returned as /api/uploads/...) to full absolute URLs
+export const resolveAsset = (url) => {
+    if (!url) return "";
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
+    if (url.startsWith("/api/")) return `${BACKEND_URL}${url}`;
+    return url;
+};
+
+// Upload a file (image or video) to the backend
+export const uploadFile = async (file, kind = "image") => {
+    const path = kind === "reel" ? "/admin/upload-reel" : "/admin/upload-image";
+    const form = new FormData();
+    form.append("file", file);
+    const { data } = await api.post(path, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
+    return data; // { url, path, size }
+};

@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { Routes, Route, NavLink, useNavigate, Navigate, Link } from "react-router-dom";
 import { LayoutDashboard, Bike, Newspaper, MapPin, Video, Inbox, Settings as SettingsIcon, Plus, Pencil, Trash2, Download, LogOut, X, Check, FileText, Instagram, ShieldCheck, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
-import api, { formatPrice } from "@/lib/api";
+import api, { formatPrice, uploadFile, resolveAsset } from "@/lib/api";
 import { toast } from "sonner";
 
 /* ===== Sidebar ===== */
@@ -703,6 +703,104 @@ const SettingsPage = () => {
     );
 };
 
+/* ===== Hero Showcase Images (4-image auto-loop) ===== */
+const HeroShowcaseEditor = () => {
+    const [images, setImages] = useState([]);
+    const [busy, setBusy] = useState(false);
+    const fileRef = useRef(null);
+
+    useEffect(() => {
+        api.get("/config/showcase-images").then(r => setImages(r.data?.images || []));
+    }, []);
+
+    const save = async (next) => {
+        setImages(next);
+        try {
+            await api.put("/admin/showcase-images", { images: next });
+            toast.success("Hero showcase updated · live on homepage");
+        } catch { toast.error("Failed to save"); }
+    };
+
+    const onFiles = async (files) => {
+        if (!files || files.length === 0) return;
+        setBusy(true);
+        const next = [...images];
+        try {
+            for (const f of Array.from(files)) {
+                if (next.length >= 8) {
+                    toast.error("Max 8 images");
+                    break;
+                }
+                const { url } = await uploadFile(f, "image");
+                next.push(url);
+            }
+            await save(next);
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Upload failed");
+        } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ""; }
+    };
+
+    const remove = (i) => save(images.filter((_, idx) => idx !== i));
+    const move = (i, dir) => {
+        const j = i + dir;
+        if (j < 0 || j >= images.length) return;
+        const next = [...images];
+        [next[i], next[j]] = [next[j], next[i]];
+        save(next);
+    };
+
+    return (
+        <div className="bike-card p-6 mb-5 border-2 border-[#E31837]/20" data-testid="hero-showcase-editor">
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+                <div>
+                    <h3 className="font-display font-bold text-lg">Hero Showcase · Auto-Loop Carousel</h3>
+                    <p className="text-xs text-[#7a7a84] mt-1">Upload 4 bike photos — they cycle every 3 seconds on the homepage hero. Drag-drop or click to pick.</p>
+                </div>
+                <span className="text-xs px-3 py-1 rounded-full bg-[#E31837]/10 text-[#E31837] font-black">{images.length} / 8</span>
+            </div>
+
+            {/* Drop zone */}
+            <div
+                onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add("ring-2", "ring-[#E31837]"); }}
+                onDragLeave={(e) => e.currentTarget.classList.remove("ring-2", "ring-[#E31837]")}
+                onDrop={(e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.remove("ring-2", "ring-[#E31837]");
+                    onFiles(e.dataTransfer.files);
+                }}
+                onClick={() => fileRef.current?.click()}
+                className="border-2 border-dashed border-zinc-300 rounded-xl p-6 text-center cursor-pointer hover:bg-zinc-50 transition-colors"
+                data-testid="hero-dropzone"
+            >
+                <p className="text-sm font-bold text-[#0A2540]">
+                    {busy ? "Uploading…" : "📷 Drag-drop images here or click to upload"}
+                </p>
+                <p className="text-[11px] text-[#7a7a84] mt-1">PNG · JPG · WEBP · max 8 MB each</p>
+                <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => onFiles(e.target.files)} data-testid="hero-file-input" />
+            </div>
+
+            {/* Image grid */}
+            {images.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+                    {images.map((url, i) => (
+                        <div key={`${url}-${i}`} className="relative group aspect-[4/3] bg-[#F4F6F8] rounded-lg overflow-hidden border border-zinc-200" data-testid={`showcase-img-${i}`}>
+                            <img src={resolveAsset(url)} alt="" className="w-full h-full object-contain p-2" />
+                            <span className="absolute top-1 left-1 text-[9px] font-black bg-black/70 text-white px-1.5 py-0.5 rounded">{i + 1}</span>
+                            <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onClick={() => move(i, -1)} disabled={i === 0} className="bg-white text-[#0A2540] w-7 h-7 rounded-full text-xs font-bold disabled:opacity-30" title="Move left">←</button>
+                                <button onClick={() => move(i, 1)} disabled={i === images.length - 1} className="bg-white text-[#0A2540] w-7 h-7 rounded-full text-xs font-bold disabled:opacity-30" title="Move right">→</button>
+                                <button onClick={() => remove(i)} className="bg-[#E31837] text-white w-7 h-7 rounded-full flex items-center justify-center" title="Remove" data-testid={`showcase-remove-${i}`}>
+                                    <Trash2 size={12} />
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
 /* ===== Site CMS (homepage_config) ===== */
 const SiteCMS = () => {
     const [cfg, setCfg] = useState(null);
@@ -761,6 +859,8 @@ const SiteCMS = () => {
                 </button>
             </div>
 
+            <HeroShowcaseEditor />
+
             {groups.map((g) => (
                 <div key={g.title} className="bike-card p-6 mb-5">
                     <h3 className="font-display font-bold text-lg mb-4">{g.title}</h3>
@@ -808,6 +908,8 @@ const InstagramSettingsModule = () => {
     const [newUrl, setNewUrl] = useState("");
     const [newTitle, setNewTitle] = useState("");
     const [addingReel, setAddingReel] = useState(false);
+    const reelFileRef = useRef(null);
+    const [uploadingMp4, setUploadingMp4] = useState(false);
 
     const load = () => api.get("/admin/instagram-settings").then(r => {
         setData(r.data);
@@ -873,6 +975,28 @@ const InstagramSettingsModule = () => {
         } catch { toast.error("Delete failed"); }
     };
 
+    const onMp4Files = async (files) => {
+        if (!files || files.length === 0) return;
+        setUploadingMp4(true);
+        try {
+            for (const f of Array.from(files)) {
+                const { url } = await uploadFile(f, "reel");
+                await api.post("/admin/videos", {
+                    title: f.name.replace(/\.(mp4|mov|webm)$/i, ""),
+                    video_url: url,
+                    youtube_url: "",
+                    thumbnail: "",
+                    is_active: true,
+                    section: "reels",
+                });
+            }
+            toast.success("MP4 reels uploaded · live on homepage");
+            await loadReels();
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Upload failed");
+        } finally { setUploadingMp4(false); if (reelFileRef.current) reelFileRef.current.value = ""; }
+    };
+
     if (!data) return <p className="text-[#7a7a84]">Loading…</p>;
 
     return (
@@ -880,7 +1004,36 @@ const InstagramSettingsModule = () => {
             <h1 className="font-display font-bold text-3xl mb-2">Instagram Reels · Paste & Go</h1>
             <p className="text-sm text-[#7a7a84] mb-6">No Meta API setup needed — just paste any Instagram reel/post URL below. It renders live on the homepage marquee using Instagram's official embed.</p>
 
-            {/* === PRIMARY: Paste URL section === */}
+            {/* === MP4 FILE UPLOAD (drag-drop) === */}
+            <div className="bike-card p-6 mb-5 border-2 border-emerald-200" data-testid="mp4-upload-section">
+                <div className="flex items-center gap-2 mb-3">
+                    <Video size={20} className="text-emerald-600" />
+                    <h3 className="font-display font-bold text-lg">Upload MP4 Reel Files</h3>
+                </div>
+                <p className="text-xs text-[#7a7a84] mb-4">
+                    Got Instagram/Moj reels downloaded as MP4? Drop them here — they autoplay in loop on the homepage just like Instagram reels.
+                </p>
+                <div
+                    onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add("ring-2", "ring-emerald-500"); }}
+                    onDragLeave={(e) => e.currentTarget.classList.remove("ring-2", "ring-emerald-500")}
+                    onDrop={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.classList.remove("ring-2", "ring-emerald-500");
+                        onMp4Files(e.dataTransfer.files);
+                    }}
+                    onClick={() => reelFileRef.current?.click()}
+                    className="border-2 border-dashed border-zinc-300 rounded-xl p-6 text-center cursor-pointer hover:bg-zinc-50 transition-colors"
+                    data-testid="mp4-dropzone"
+                >
+                    <p className="text-sm font-bold text-[#0A2540]">
+                        {uploadingMp4 ? "Uploading…" : "🎬 Drop MP4 files here or click to upload"}
+                    </p>
+                    <p className="text-[11px] text-[#7a7a84] mt-1">MP4 · WEBM · MOV · max 60 MB each · multiple supported</p>
+                    <input ref={reelFileRef} type="file" accept="video/mp4,video/webm,video/quicktime" multiple className="hidden" onChange={(e) => onMp4Files(e.target.files)} data-testid="mp4-file-input" />
+                </div>
+            </div>
+
+            {/* === INSTAGRAM URL PASTE === */}
             <div className="bike-card p-6 mb-5 border-2 border-[#E31837]/20">
                 <div className="flex items-center gap-2 mb-4">
                     <Instagram size={20} className="text-[#E1306C]" />

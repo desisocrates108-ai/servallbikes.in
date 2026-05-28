@@ -13,8 +13,9 @@ import jwt
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
 
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Query, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, EmailStr, Field
@@ -38,6 +39,12 @@ db = client[os.environ['DB_NAME']]
 app = FastAPI(title="Servall Bikes API")
 api = APIRouter(prefix="/api")
 bearer = HTTPBearer(auto_error=False)
+
+# -- Upload directory & static serving --
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+(UPLOAD_DIR / "images").mkdir(exist_ok=True)
+(UPLOAD_DIR / "reels").mkdir(exist_ok=True)
 
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALG = "HS256"
@@ -215,6 +222,10 @@ class InstagramSettingsIn(BaseModel):
     instagram_account_username: str = "servall.motors"
     access_token: str = ""  # raw token; server stores as-is (env-protected pod)
     token_expiry_iso: str = ""
+
+
+class ShowcaseImagesIn(BaseModel):
+    images: List[str]  # list of image URLs (or /uploads/ paths)
 
 
 # ---------------- HELPERS ----------------
@@ -509,6 +520,77 @@ async def instagram_stream():
     }
 
 
+# ---------- FILE UPLOADS ----------
+ALLOWED_IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+ALLOWED_VIDEO_EXT = {".mp4", ".webm", ".mov"}
+MAX_IMAGE_SIZE = 8 * 1024 * 1024       # 8 MB
+MAX_VIDEO_SIZE = 60 * 1024 * 1024      # 60 MB
+
+
+def _public_url(request: Request, path: str) -> str:
+    """Build a publicly-accessible URL for a stored upload. Respects X-Forwarded-Proto for HTTPS ingress."""
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    host = request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}{path}"
+
+
+@api.post("/admin/upload-image")
+async def admin_upload_image(request: Request, file: UploadFile = File(...), _: dict = Depends(get_admin_user)):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXT:
+        raise HTTPException(400, f"Unsupported image type. Allowed: {sorted(ALLOWED_IMAGE_EXT)}")
+    body = await file.read()
+    if len(body) > MAX_IMAGE_SIZE:
+        raise HTTPException(400, "Image too large (max 8 MB)")
+    fname = f"{uuid.uuid4().hex}{ext}"
+    target = UPLOAD_DIR / "images" / fname
+    target.write_bytes(body)
+    rel = f"/api/uploads/images/{fname}"
+    return {"url": rel, "path": rel, "size": len(body)}
+
+
+@api.post("/admin/upload-reel")
+async def admin_upload_reel(request: Request, file: UploadFile = File(...), _: dict = Depends(get_admin_user)):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_VIDEO_EXT:
+        raise HTTPException(400, f"Unsupported video type. Allowed: {sorted(ALLOWED_VIDEO_EXT)}")
+    fname = f"{uuid.uuid4().hex}{ext}"
+    target = UPLOAD_DIR / "reels" / fname
+    total = 0
+    with target.open("wb") as out:
+        while chunk := await file.read(1024 * 1024):
+            total += len(chunk)
+            if total > MAX_VIDEO_SIZE:
+                out.close()
+                target.unlink(missing_ok=True)
+                raise HTTPException(400, "Video too large (max 60 MB)")
+            out.write(chunk)
+    rel = f"/api/uploads/reels/{fname}"
+    return {"url": rel, "path": rel, "size": total}
+
+
+# ---------- HERO SHOWCASE IMAGES (auto-loop) ----------
+DEFAULT_SHOWCASE_IMAGES: List[str] = []
+
+
+@api.get("/config/showcase-images")
+async def get_showcase_images():
+    """Public — returns the 4-image (or N-image) hero auto-loop set."""
+    doc = await db.homepage_extras.find_one({"key": "showcase"}, {"_id": 0}) or {}
+    return {"images": doc.get("images", DEFAULT_SHOWCASE_IMAGES)}
+
+
+@api.put("/admin/showcase-images")
+async def admin_set_showcase_images(req: ShowcaseImagesIn, _: dict = Depends(get_admin_user)):
+    images = [u.strip() for u in (req.images or []) if u and u.strip()]
+    await db.homepage_extras.update_one(
+        {"key": "showcase"},
+        {"$set": {"key": "showcase", "images": images}},
+        upsert=True,
+    )
+    return {"images": images}
+
+
 # ---------------- AUTH ----------------
 @api.post("/auth/signup")
 async def signup(req: SignupReq):
@@ -794,6 +876,9 @@ async def on_shutdown():
 
 # Include router
 app.include_router(api)
+
+# Static file serving for uploads (images + reel MP4s) under /api/uploads so ingress routes it
+app.mount("/api/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,

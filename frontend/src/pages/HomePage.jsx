@@ -5,10 +5,10 @@ import {
     useMotionValue
 } from "framer-motion";
 import {
-    ArrowRight, ShieldCheck, Wrench, Zap, HardHat, RotateCcw, RotateCw, Play,
-    ChevronRight, Youtube, MapPin, Sparkles, Gauge, Activity
+    ArrowRight, ShieldCheck, Wrench, Zap, HardHat, Play,
+    Youtube, MapPin, Sparkles, Gauge, Activity
 } from "lucide-react";
-import api, { formatPriceRange, ytEmbed } from "@/lib/api";
+import api, { formatPriceRange, ytEmbed, resolveAsset } from "@/lib/api";
 import { useSettings } from "@/contexts/SettingsContext";
 import BikeCard from "@/components/site/BikeCard";
 import LeadModal from "@/components/site/LeadModal";
@@ -91,128 +91,76 @@ const CountUp = ({ to, suffix = "", duration = 1.6 }) => {
     return <span ref={ref}>{v}{suffix}</span>;
 };
 
-/* ============== 360° VIEWER (with 3D tilt + image rotation) ============== */
-const Viewer360 = ({ bikes }) => {
+/* ============== HERO IMAGE CAROUSEL (3-sec auto-loop, no labels) ============== */
+const HeroCarousel = ({ images, fallbackBikes }) => {
     const [index, setIndex] = useState(0);
-    const dragRef = useRef({ active: false, startX: 0, startIndex: 0 });
 
-    // Auto-rotate when idle
+    // Resolve images: prefer showcase, fall back to first 4 featured bikes' images
+    const slides = (images && images.length > 0)
+        ? images.map(resolveAsset)
+        : (fallbackBikes || []).slice(0, 4).map((b) => b.image).filter(Boolean);
+
+    // Auto-loop every 3 seconds
     useEffect(() => {
-        if (!bikes || bikes.length < 2) return;
-        const id = setInterval(() => {
-            if (!dragRef.current.active) setIndex((i) => (i + 1) % bikes.length);
-        }, 3200);
+        if (!slides || slides.length < 2) return;
+        const id = setInterval(() => setIndex((i) => (i + 1) % slides.length), 3000);
         return () => clearInterval(id);
-    }, [bikes]);
+    }, [slides.length]);
 
-    if (!bikes || bikes.length === 0) {
-        return <div className="aspect-[4/3] bg-[#F4F6F8] rounded-[28px] flex items-center justify-center text-zinc-400">Loading bikes…</div>;
+    if (!slides || slides.length === 0) {
+        return (
+            <div className="aspect-[4/3] bg-[#F4F6F8] rounded-[28px] flex items-center justify-center text-zinc-400 text-sm">
+                Loading showcase…
+            </div>
+        );
     }
-    const total = bikes.length;
-    const bike = bikes[index];
-
-    const onDown = (x) => { dragRef.current = { active: true, startX: x, startIndex: index }; };
-    const onMove = (x) => {
-        if (!dragRef.current.active) return;
-        const step = Math.round((x - dragRef.current.startX) / 30);
-        if (step !== 0) {
-            const next = (((dragRef.current.startIndex + step) % total) + total) % total;
-            setIndex(next);
-        }
-    };
-    const onUp = () => { dragRef.current.active = false; };
-    const rotate = (dir) => setIndex((i) => (((i + dir) % total) + total) % total);
 
     return (
-        <div className="relative perspective-1400 w-full max-w-xl mx-auto lg:max-w-none" data-testid="viewer-360">
-            <Tilt3D max={6} scale={1.01} className="rounded-[28px]">
-                <div className="rounded-[24px] sm:rounded-[28px] bg-[#F4F6F8] border border-zinc-200/60 p-3 sm:p-5 shadow-[0_30px_80px_-20px_rgba(10,37,64,0.25)] relative grain-overlay">
-                    {/* Spotlight conic ring behind canvas */}
-                    <div className="absolute inset-6 rounded-2xl opacity-40 pointer-events-none spotlight-ring blur-2xl" />
+        <div className="relative perspective-1400 w-full max-w-xl mx-auto lg:max-w-none" data-testid="hero-carousel">
+            <Tilt3D max={5} scale={1.01} className="rounded-[28px]">
+                <div className="rounded-[24px] sm:rounded-[28px] bg-[#F4F6F8] border border-zinc-200/60 p-3 sm:p-5 shadow-[0_30px_80px_-20px_rgba(10,37,64,0.18)] relative">
+                    {/* Conic spotlight ring */}
+                    <div className="absolute inset-6 rounded-2xl opacity-30 pointer-events-none spotlight-ring blur-2xl" />
 
                     <div
-                        onMouseDown={(e) => onDown(e.clientX)}
-                        onMouseMove={(e) => onMove(e.clientX)}
-                        onMouseUp={onUp}
-                        onMouseLeave={onUp}
-                        onTouchStart={(e) => onDown(e.touches[0].clientX)}
-                        onTouchMove={(e) => onMove(e.touches[0].clientX)}
-                        onTouchEnd={onUp}
-                        className="relative w-full h-[240px] sm:h-[300px] lg:h-[360px] rounded-xl sm:rounded-2xl overflow-hidden cursor-ew-resize select-none bg-white touch-pan-y"
+                        className="relative w-full h-[240px] sm:h-[320px] lg:h-[400px] rounded-xl sm:rounded-2xl overflow-hidden bg-white"
                         style={{
                             background: "radial-gradient(circle at 50% 55%, #ffffff 0%, #fef2f4 38%, #f8d7dd 100%)",
                             transformStyle: "preserve-3d"
                         }}
                     >
-                        <span className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 px-2 py-1 bg-[#E31837] text-white text-[8px] sm:text-[9px] font-black uppercase tracking-[0.18em] rounded-full animate-pulse shadow-lg shadow-[#E31837]/30">
-                            // 360° Live
-                        </span>
-                        <span className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 px-2 py-1 bg-white/95 backdrop-blur border border-zinc-200 text-zinc-500 text-[9px] sm:text-[10px] font-bold rounded-md">
-                            {index + 1} / {total}
-                        </span>
-
                         <AnimatePresence mode="popLayout">
                             <motion.img
-                                key={bike.id}
-                                src={bike.image}
-                                alt={bike.name}
-                                initial={{ opacity: 0, scale: 0.85, rotateY: -25 }}
-                                animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-                                exit={{ opacity: 0, scale: 0.92, rotateY: 25 }}
-                                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                                className="absolute inset-0 w-full h-full object-contain p-5 sm:p-8 pointer-events-none transform-gpu will-change-transform"
-                                style={{ filter: "drop-shadow(0 30px 30px rgba(10,37,64,0.18))" }}
+                                key={slides[index]}
+                                src={slides[index]}
+                                alt=""
+                                initial={{ opacity: 0, scale: 1.04 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.98 }}
+                                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                                className="absolute inset-0 w-full h-full object-contain p-4 sm:p-6 pointer-events-none transform-gpu will-change-transform"
+                                style={{ filter: "drop-shadow(0 20px 30px rgba(10,37,64,0.18))" }}
                                 draggable={false}
                                 loading="eager"
                                 decoding="async"
                             />
                         </AnimatePresence>
 
-                        {/* Floor reflection bar */}
+                        {/* Floor reflection */}
                         <div className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 w-1/2 h-3 bg-black/15 blur-xl rounded-full" />
-
-                        <motion.div
-                            key={`info-${bike.id}`}
-                            initial={{ opacity: 0, y: 14 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.15, duration: 0.4 }}
-                            className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10"
-                        >
-                            <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-[#E31837] font-black">{bike.brand}</p>
-                            <p className="font-display text-lg sm:text-2xl text-[#0A2540] tracking-wider leading-none">{bike.name}</p>
-                            <p className="font-bold text-[#0A2540] text-xs sm:text-sm mt-1">{formatPriceRange(bike.price_min, bike.price_max)}</p>
-                        </motion.div>
-
-                        <Link
-                            to={`/bikes/${bike.id}`}
-                            className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 bg-[#0A2540] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider rounded-md hover:bg-[#E31837] transition shadow-lg"
-                            data-testid="viewer-inspect"
-                        >
-                            Inspect <ChevronRight size={11} />
-                        </Link>
                     </div>
 
-                    {/* Frame indicator strip */}
-                    <div className="mt-3 sm:mt-4 flex items-center gap-1.5">
-                        {bikes.slice(0, 8).map((_, i) => (
+                    {/* Progress dots */}
+                    <div className="mt-4 flex items-center justify-center gap-2">
+                        {slides.map((_, i) => (
                             <button
                                 key={i}
                                 onClick={() => setIndex(i)}
-                                aria-label={`Frame ${i + 1}`}
-                                className={`h-1 flex-1 rounded-full transition-all ${i === index ? "bg-[#E31837]" : "bg-zinc-200 hover:bg-zinc-300"}`}
+                                aria-label={`Slide ${i + 1}`}
+                                className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? "bg-[#E31837] w-8" : "bg-zinc-300 hover:bg-zinc-400 w-1.5"}`}
+                                data-testid={`carousel-dot-${i}`}
                             />
                         ))}
-                    </div>
-
-                    <div className="w-full flex items-center justify-between border-t border-zinc-200/80 pt-3 sm:pt-4 px-1 sm:px-2 mt-2 sm:mt-3" data-testid="viewer-controls">
-                        <button onClick={() => rotate(-1)} className="text-[9px] sm:text-[10px] font-black text-zinc-500 hover:text-[#E31837] uppercase flex items-center gap-1 tracking-wider transition" data-testid="viewer-rotate-left">
-                            <RotateCcw size={11} /> Left
-                        </button>
-                        <span className="text-[8px] sm:text-[9px] font-black text-zinc-400 uppercase tracking-[0.18em] hidden sm:inline">← Drag to rotate engine details →</span>
-                        <span className="text-[8px] font-black text-zinc-400 uppercase tracking-[0.18em] sm:hidden">← Swipe to rotate →</span>
-                        <button onClick={() => rotate(1)} className="text-[9px] sm:text-[10px] font-black text-zinc-500 hover:text-[#E31837] uppercase flex items-center gap-1 tracking-wider transition" data-testid="viewer-rotate-right">
-                            Right <RotateCw size={11} />
-                        </button>
                     </div>
                 </div>
             </Tilt3D>
@@ -518,6 +466,7 @@ const CTABlock = ({ cms = {} }) => (
 /* ============== MAIN HOMEPAGE ============== */
 const HomePage = () => {
     const [showcase, setShowcase] = useState([]);
+    const [showcaseImages, setShowcaseImages] = useState([]);  // user-uploaded hero images
     const [featured, setFeatured] = useState([]);
     const [upcoming, setUpcoming] = useState([]);
     const [news, setNews] = useState([]);
@@ -546,6 +495,7 @@ const HomePage = () => {
 
     useEffect(() => {
         api.get("/config/homepage-layout").then(r => setCms(prev => ({ ...prev, ...r.data }))).catch(() => {});
+        api.get("/config/showcase-images").then(r => setShowcaseImages(r.data?.images || [])).catch(() => {});
         api.get("/bikes?is_featured=true&limit=8").then((r) => {
             const items = r.data.items || [];
             setShowcase(items);
@@ -667,7 +617,7 @@ const HomePage = () => {
                         transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                         style={{ transformStyle: "preserve-3d" }}
                     >
-                        <Viewer360 bikes={showcase} />
+                        <HeroCarousel images={showcaseImages} fallbackBikes={showcase} />
                     </motion.div>
                 </div>
             </section>
