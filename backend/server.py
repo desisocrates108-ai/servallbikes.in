@@ -255,7 +255,7 @@ async def root():
 
 @api.get("/bikes/meta")
 async def bikes_meta():
-    bikes = await db.bikes.find({}, {"_id": 0}).to_list(2000)
+    bikes = await db.bikes.find({}, {"_id": 0, "brand": 1, "category": 1, "subcategory": 1}).to_list(2000)
     brand_counts: Dict[str, int] = {}
     cat_counts: Dict[str, int] = {}
     sub_counts: Dict[str, int] = {}
