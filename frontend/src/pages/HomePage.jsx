@@ -252,19 +252,11 @@ const ReelCard = ({ reel }) => {
             )}
             {!ig && (
                 <>
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-                        <span className="bg-black/45 backdrop-blur-md text-white text-[8px] font-bold uppercase tracking-[0.16em] px-2.5 py-1 rounded-full">Live Field Log</span>
-                        <span className="w-2 h-2 rounded-full bg-[#E31837] animate-ping" />
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent transition-opacity duration-300 group-hover/card:from-black/85" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent transition-opacity duration-300" />
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 z-10">
                         <motion.div whileHover={{ scale: 1.15 }} className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-2xl">
                             <Play size={22} className="text-[#E31837] fill-[#E31837] ml-1" />
                         </motion.div>
-                    </div>
-                    <div className="absolute bottom-3 left-3 right-3 z-10 text-white">
-                        <p className="text-[9px] font-black tracking-[0.16em] opacity-80 uppercase">{reel.outletName}</p>
-                        <p className="text-sm font-black tracking-tight uppercase leading-tight mt-0.5 whitespace-normal">{reel.title}</p>
                     </div>
                 </>
             )}
