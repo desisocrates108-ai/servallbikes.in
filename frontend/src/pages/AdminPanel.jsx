@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { Routes, Route, NavLink, useNavigate, Navigate, Link } from "react-router-dom";
-import { LayoutDashboard, Bike, Newspaper, MapPin, Video, Inbox, Settings as SettingsIcon, Plus, Pencil, Trash2, Download, LogOut, X, Check, FileText, Instagram, ShieldCheck, RefreshCw } from "lucide-react";
+import { LayoutDashboard, Bike, Newspaper, MapPin, Video, Inbox, Settings as SettingsIcon, Plus, Pencil, Trash2, Download, LogOut, X, Check, FileText, Instagram, ShieldCheck, RefreshCw, Mail, Eye, Search } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import api, { formatPrice, uploadFile, resolveAsset } from "@/lib/api";
@@ -29,6 +29,7 @@ const Sidebar = () => {
                 <NavLink to="/auth/secure-gate/news" className={cls} data-testid="admin-nav-news"><Newspaper size={16} /> Manage News</NavLink>
                 <NavLink to="/auth/secure-gate/dealers" className={cls} data-testid="admin-nav-dealers"><MapPin size={16} /> Manage Branches</NavLink>
                 <NavLink to="/auth/secure-gate/videos" className={cls} data-testid="admin-nav-videos"><Video size={16} /> Manage Videos</NavLink>
+                <NavLink to="/auth/secure-gate/messages" className={cls} data-testid="admin-nav-messages"><Mail size={16} /> Contact Messages</NavLink>
                 <NavLink to="/auth/secure-gate/cms" className={cls} data-testid="admin-nav-cms"><FileText size={16} /> Site CMS</NavLink>
                 <NavLink to="/auth/secure-gate/instagram" className={cls} data-testid="admin-nav-instagram"><Instagram size={16} /> Instagram API</NavLink>
                 <NavLink to="/auth/secure-gate/leads" className={cls} data-testid="admin-nav-leads"><Inbox size={16} /> Leads</NavLink>
@@ -118,6 +119,115 @@ const emptyBike = {
     abs: false, bluetooth: false, battery_kwh: 0, range_km: 0,
     is_featured: false, is_upcoming: false, rating: 4.0, popularity: 50,
     description: "", pros: [], cons: [], youtube_url: "",
+};
+
+/* ===== Image Uploader Components (used in Manage Bikes) ===== */
+const SingleImageUploader = ({ value, onChange, testIdPrefix = "img" }) => {
+    const ref = useRef(null);
+    const [busy, setBusy] = useState(false);
+
+    const onFile = async (f) => {
+        if (!f) return;
+        setBusy(true);
+        try {
+            const { url } = await uploadFile(f, "image");
+            onChange(url);
+            toast.success("Image uploaded");
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Upload failed");
+        } finally { setBusy(false); if (ref.current) ref.current.value = ""; }
+    };
+
+    return (
+        <div className="space-y-2">
+            {value ? (
+                <div className="relative group inline-block border border-zinc-200 rounded-lg overflow-hidden bg-[#F4F6F8]">
+                    <img src={resolveAsset(value)} alt="" className="w-40 h-32 object-contain" />
+                    <button
+                        type="button"
+                        onClick={() => onChange("")}
+                        className="absolute top-1 right-1 bg-[#E31837] text-white w-7 h-7 rounded-full flex items-center justify-center opacity-90 hover:opacity-100"
+                        data-testid={`${testIdPrefix}-remove`}
+                        title="Remove"
+                    >
+                        <Trash2 size={12} />
+                    </button>
+                </div>
+            ) : (
+                <div
+                    onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add("ring-2", "ring-[#E31837]"); }}
+                    onDragLeave={(e) => e.currentTarget.classList.remove("ring-2", "ring-[#E31837]")}
+                    onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove("ring-2", "ring-[#E31837]"); onFile(e.dataTransfer.files?.[0]); }}
+                    onClick={() => ref.current?.click()}
+                    className="border-2 border-dashed border-zinc-300 rounded-lg p-5 text-center cursor-pointer hover:bg-zinc-50 transition"
+                    data-testid={`${testIdPrefix}-drop`}
+                >
+                    <p className="text-sm font-bold text-[#0A2540]">{busy ? "Uploading…" : "📷 Click or drop image"}</p>
+                    <p className="text-[11px] text-zinc-500 mt-1">JPG · PNG · WEBP · max 8 MB</p>
+                </div>
+            )}
+            <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} data-testid={`${testIdPrefix}-input`} />
+        </div>
+    );
+};
+
+const MultiImageUploader = ({ value = [], onChange, testIdPrefix = "imgs" }) => {
+    const ref = useRef(null);
+    const [busy, setBusy] = useState(false);
+
+    const addFiles = async (files) => {
+        if (!files || files.length === 0) return;
+        setBusy(true);
+        const next = [...value];
+        try {
+            for (const f of Array.from(files)) {
+                if (next.length >= 12) { toast.error("Max 12 images"); break; }
+                const { url } = await uploadFile(f, "image");
+                next.push(url);
+            }
+            onChange(next);
+            toast.success(`${files.length} image(s) uploaded`);
+        } catch (e) {
+            toast.error(e?.response?.data?.detail || "Upload failed");
+        } finally { setBusy(false); if (ref.current) ref.current.value = ""; }
+    };
+
+    const remove = (i) => onChange(value.filter((_, idx) => idx !== i));
+
+    return (
+        <div className="space-y-3">
+            <div
+                onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add("ring-2", "ring-[#E31837]"); }}
+                onDragLeave={(e) => e.currentTarget.classList.remove("ring-2", "ring-[#E31837]")}
+                onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove("ring-2", "ring-[#E31837]"); addFiles(e.dataTransfer.files); }}
+                onClick={() => ref.current?.click()}
+                className="border-2 border-dashed border-zinc-300 rounded-lg p-5 text-center cursor-pointer hover:bg-zinc-50 transition"
+                data-testid={`${testIdPrefix}-drop`}
+            >
+                <p className="text-sm font-bold text-[#0A2540]">{busy ? "Uploading…" : "📷 Drop multiple images or click to pick"}</p>
+                <p className="text-[11px] text-zinc-500 mt-1">JPG · PNG · WEBP · max 8 MB each · {value.length}/12 added</p>
+            </div>
+            <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/jpg" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} data-testid={`${testIdPrefix}-input`} />
+
+            {value.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                    {value.map((url, i) => (
+                        <div key={`${url}-${i}`} className="relative group aspect-square bg-[#F4F6F8] border border-zinc-200 rounded-md overflow-hidden" data-testid={`${testIdPrefix}-${i}`}>
+                            <img src={resolveAsset(url)} alt="" className="w-full h-full object-contain p-1" />
+                            <button
+                                type="button"
+                                onClick={() => remove(i)}
+                                className="absolute top-1 right-1 bg-[#E31837] text-white w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                                data-testid={`${testIdPrefix}-remove-${i}`}
+                            >
+                                <Trash2 size={10} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
 };
 
 const ManageBikes = () => {
@@ -249,11 +359,20 @@ const ManageBikes = () => {
                     <TextField label="Price Max (₹)" type="number" value={form.price_max} onChange={(v) => setForm({ ...form, price_max: v })} />
 
                     <div className="md:col-span-2">
-                        <TextField label="Main Image URL" value={form.image} onChange={(v) => setForm({ ...form, image: v })} />
+                        <label className="label">Main Image (single upload)</label>
+                        <SingleImageUploader
+                            value={form.image}
+                            onChange={(url) => setForm({ ...form, image: url })}
+                            testIdPrefix="bike-main-image"
+                        />
                     </div>
                     <div className="md:col-span-2">
-                        <label className="label">Additional Images (comma-separated)</label>
-                        <input className="input" value={Array.isArray(form.images) ? form.images.join(", ") : form.images} onChange={(e) => setForm({ ...form, images: e.target.value })} />
+                        <label className="label">Additional Images (multiple uploads)</label>
+                        <MultiImageUploader
+                            value={Array.isArray(form.images) ? form.images : (typeof form.images === "string" && form.images ? form.images.split(",").map(s => s.trim()).filter(Boolean) : [])}
+                            onChange={(arr) => setForm({ ...form, images: arr })}
+                            testIdPrefix="bike-additional"
+                        />
                     </div>
                     <div className="md:col-span-2">
                         <label className="label">Colors (comma-separated)</label>
@@ -1163,6 +1282,160 @@ const InstagramSettingsModule = () => {
     );
 };
 
+/* ===== Contact Messages Module ===== */
+const ManageMessages = () => {
+    const [data, setData] = useState({ items: [], unread_count: 0, total: 0 });
+    const [filter, setFilter] = useState("all"); // all | unread | read
+    const [q, setQ] = useState("");
+    const [selected, setSelected] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    const load = async () => {
+        setLoading(true);
+        try {
+            const params = {};
+            if (filter !== "all") params.status = filter;
+            if (q.trim()) params.q = q.trim();
+            const { data } = await api.get("/admin/messages", { params });
+            setData(data);
+        } finally { setLoading(false); }
+    };
+
+    useEffect(() => { load(); /* eslint-disable-next-line */ }, [filter]);
+
+    const markRead = async (m) => {
+        const status = m.status === "read" ? "unread" : "read";
+        await api.put(`/admin/messages/${m.id}`, { status });
+        toast.success(`Marked ${status}`);
+        if (selected?.id === m.id) setSelected({ ...selected, status });
+        await load();
+    };
+
+    const remove = async (m) => {
+        if (!window.confirm(`Delete message from ${m.name}?`)) return;
+        await api.delete(`/admin/messages/${m.id}`);
+        toast.success("Deleted");
+        if (selected?.id === m.id) setSelected(null);
+        await load();
+    };
+
+    const formatDate = (iso) => {
+        try { return new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+        catch { return iso; }
+    };
+
+    return (
+        <div data-testid="admin-messages-page">
+            <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+                <div>
+                    <h1 className="font-display font-bold text-3xl flex items-center gap-3">
+                        Contact Messages
+                        {data.unread_count > 0 && <span className="bg-[#E31837] text-white text-xs font-black px-2.5 py-1 rounded-full">{data.unread_count} new</span>}
+                    </h1>
+                    <p className="text-sm text-[#7a7a84] mt-1">Submissions from the public Contact Us page. Total: {data.total}</p>
+                </div>
+            </div>
+
+            {/* Filters */}
+            <div className="flex flex-wrap gap-2 mb-4 items-center">
+                {[
+                    { k: "all", label: "All" },
+                    { k: "unread", label: "Unread" },
+                    { k: "read", label: "Read" },
+                ].map((f) => (
+                    <button
+                        key={f.k}
+                        onClick={() => setFilter(f.k)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition ${filter === f.k ? "bg-[#E31837] text-white" : "bg-zinc-100 text-[#0A2540] hover:bg-zinc-200"}`}
+                        data-testid={`msg-filter-${f.k}`}
+                    >
+                        {f.label}
+                    </button>
+                ))}
+                <div className="relative ml-auto">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+                    <input
+                        type="text"
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && load()}
+                        placeholder="Search name, email, subject…"
+                        className="input pl-9 w-64"
+                        data-testid="msg-search"
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* List */}
+                <div className="lg:col-span-5 bike-card p-0 overflow-hidden max-h-[70vh] overflow-y-auto">
+                    {loading ? (
+                        <p className="p-6 text-zinc-500">Loading…</p>
+                    ) : data.items.length === 0 ? (
+                        <p className="p-6 text-zinc-500">No messages found.</p>
+                    ) : (
+                        data.items.map((m) => (
+                            <button
+                                key={m.id}
+                                onClick={() => { setSelected(m); if (m.status === "unread") markRead(m); }}
+                                className={`w-full text-left px-4 py-3 border-b border-zinc-100 hover:bg-zinc-50 transition flex items-start gap-3 ${selected?.id === m.id ? "bg-[#F4F6F8]" : ""}`}
+                                data-testid={`msg-row-${m.id}`}
+                            >
+                                <span className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${m.status === "unread" ? "bg-[#E31837]" : "bg-zinc-300"}`} />
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className={`font-bold text-sm text-[#0A2540] truncate ${m.status === "unread" ? "" : "opacity-70"}`}>{m.name}</p>
+                                        <p className="text-[10px] text-zinc-400 flex-shrink-0">{formatDate(m.created_at).split(",")[0]}</p>
+                                    </div>
+                                    <p className="text-xs text-zinc-500 truncate">{m.email}</p>
+                                    <p className="text-xs text-[#0A2540] truncate mt-1 font-semibold">{m.subject}</p>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+
+                {/* Detail */}
+                <div className="lg:col-span-7">
+                    {selected ? (
+                        <div className="bike-card p-6 space-y-4" data-testid="msg-detail">
+                            <div className="flex items-start justify-between flex-wrap gap-3">
+                                <div>
+                                    <h2 className="font-display font-bold text-xl text-[#0A2540]">{selected.subject}</h2>
+                                    <p className="text-xs text-zinc-500 mt-1">From <span className="font-bold text-[#0A2540]">{selected.name}</span> &lt;{selected.email}&gt;</p>
+                                    <p className="text-xs text-zinc-400 mt-0.5">{formatDate(selected.created_at)}</p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <button onClick={() => markRead(selected)} className="btn btn-white btn-sm" data-testid="msg-toggle-read">
+                                        <Eye size={14} /> Mark {selected.status === "read" ? "Unread" : "Read"}
+                                    </button>
+                                    <a href={`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.subject)}`} className="btn btn-primary btn-sm" data-testid="msg-reply">
+                                        <Mail size={14} /> Reply
+                                    </a>
+                                    <button onClick={() => remove(selected)} className="btn btn-sm bg-red-50 text-[#E31837] border border-red-200" data-testid="msg-delete">
+                                        <Trash2 size={14} /> Delete
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="border-t border-zinc-100 pt-4">
+                                <p className="text-sm text-[#0A2540] leading-relaxed whitespace-pre-wrap">{selected.message}</p>
+                            </div>
+                            <p className="text-[11px] text-zinc-400 pt-2 border-t border-zinc-100">
+                                Consent: {selected.consent ? <span className="text-emerald-600 font-bold">Yes</span> : <span className="text-zinc-500">Not given</span>}
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="bike-card p-10 text-center text-zinc-400">
+                            <Mail size={32} className="mx-auto mb-2 opacity-40" />
+                            <p>Select a message to view details</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
 /* ===== Main wrapper with role guard ===== */
 const AdminPanel = () => {
     const { user, loading } = useAuth();
@@ -1186,6 +1459,7 @@ const AdminPanel = () => {
                     <Route path="news" element={<ManageNews />} />
                     <Route path="dealers" element={<ManageDealers />} />
                     <Route path="videos" element={<ManageVideos />} />
+                    <Route path="messages" element={<ManageMessages />} />
                     <Route path="cms" element={<SiteCMS />} />
                     <Route path="instagram" element={<InstagramSettingsModule />} />
                     <Route path="leads" element={<Leads />} />

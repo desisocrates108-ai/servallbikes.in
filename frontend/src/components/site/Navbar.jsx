@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Menu, X, User, LogOut, Shield, Wrench, Truck, Zap } from "lucide-react";
+import { Menu, X, User, LogOut, Truck, Zap } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { openActionModal } from "@/components/site/ActionModals";
 import api from "@/lib/api";
@@ -39,7 +39,7 @@ const NAV_LINKS = [
     { label: "Locate Outlet", to: "/dealers" },
     { label: "Live Inventory", to: "/bikes?sort=newest" },
     { label: "YouTube Hub", to: "/#youtube" },
-    { label: "Contact", to: "/dealers" },
+    { label: "Contact", to: "/contact" },
 ];
 
 const Navbar = () => {
@@ -104,12 +104,6 @@ const Navbar = () => {
                     <div className="flex items-center gap-3">
                         {user ? (
                             <>
-                                {user.role === "admin" && (
-                                    <Link to="/auth/secure-gate" className="hidden md:inline-flex items-center gap-2 bg-zinc-900 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full hover:bg-[#E31837] transition" data-testid="navbar-admin-btn">
-                                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                                        Admin Dashboard
-                                    </Link>
-                                )}
                                 <div ref={userMenuRef} className="relative">
                                     <button onClick={() => setUserOpen(!userOpen)} className="w-10 h-10 rounded-full border-2 border-[#0A2540] bg-white text-[#0A2540] hover:bg-[#0A2540] hover:text-white font-bold flex items-center justify-center text-sm transition" data-testid="navbar-user-menu" aria-label="Profile">
                                         {user.name?.[0]?.toUpperCase() || <User size={15} />}
@@ -121,7 +115,6 @@ const Navbar = () => {
                                                 <p className="text-xs text-zinc-500 truncate">{user.email}</p>
                                             </div>
                                             <Link to="/profile" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-[#F4F6F8]" data-testid="nav-profile-link"><User size={14} /> Profile</Link>
-                                            {user.role === "admin" && <Link to="/auth/secure-gate" onClick={() => setUserOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-[#F4F6F8]" data-testid="nav-admin-link"><Shield size={14} /> Admin Panel</Link>}
                                             <button onClick={handleLogout} className="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-[#E31837] hover:bg-[#F4F6F8]" data-testid="nav-logout"><LogOut size={14} /> Logout</button>
                                         </div>
                                     )}
@@ -129,7 +122,7 @@ const Navbar = () => {
                             </>
                         ) : (
                             <Link to="/login" className="hidden md:inline-flex items-center gap-2 bg-zinc-900 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full hover:bg-[#E31837] transition" data-testid="nav-login">
-                                <span className="h-2 w-2 rounded-full bg-emerald-400" /> Admin Dashboard
+                                <span className="h-2 w-2 rounded-full bg-emerald-400" /> Login
                             </Link>
                         )}
                         <div className="hidden sm:block text-xs font-black text-[#0A2540] border-l border-zinc-200 pl-3" data-testid="navbar-currency">₹ INR</div>

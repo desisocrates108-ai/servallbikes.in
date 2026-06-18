@@ -3,12 +3,57 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#ED1C24" />
-        <meta name="description" content="Servall Bikes — India's Smartest Bike Finder. Compare 50+ motorcycles and scooters, calculate EMI, and book a test ride near you." />
+        <meta name="theme-color" content="#E31837" />
+
+        <!-- Primary SEO -->
+        <title>Multi-Brand Bike Service | Servall Bikes</title>
+        <meta name="description" content="Servall Bikes offers multi-brand bike servicing, repairs, EV maintenance, AMC plans, pickup & drop, and franchise opportunities across India." />
+        <meta name="keywords" content="Servall Bikes,bike service center,bike repair,multi-brand bike service,EV bike service,two wheeler service,bike maintenance,motorcycle service,bike workshop" />
+        <meta name="author" content="Servall Automotive" />
+
+        <!-- Open Graph / Social -->
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Multi-Brand Bike Service | Servall Bikes" />
+        <meta property="og:description" content="Multi-brand bike servicing, EV maintenance, AMC plans, pickup & drop, and franchise opportunities across India." />
+        <meta property="og:url" content="https://servallbikes.in" />
+        <meta property="og:site_name" content="Servall Bikes" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Multi-Brand Bike Service | Servall Bikes" />
+        <meta name="twitter:description" content="Multi-brand bike servicing, EV maintenance, AMC plans, pickup & drop, and franchise opportunities across India." />
+
+        <link rel="canonical" href="https://servallbikes.in/" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <title>Servall Bikes | India's Smartest Bike Finder</title>
+
+        <!-- Defensive: ignore PerformanceServerTiming clone errors -->
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>
+
+        <!--
+          Google Ads + Analytics tracking.
+          Loaded ONLY on production hosts (servallbikes.in). Skips preview/dev environments
+          so test traffic doesn't pollute analytics.
+        -->
+        <script>
+        (function () {
+            var host = (window.location.hostname || "").toLowerCase();
+            var isProd = host === "servallbikes.in" || host === "www.servallbikes.in";
+            if (!isProd) return;
+
+            // gtag bootstrap
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){ window.dataLayer.push(arguments); }
+            window.gtag = gtag;
+            gtag('js', new Date());
+            gtag('config', 'AW-10810423252');
+            gtag('config', 'G-M29SG605PD');
+
+            // Inject single GTM loader (one script handles multiple IDs)
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=AW-10810423252';
+            document.head.appendChild(s);
+        })();
+        </script>
     </head>
     <body>
         <noscript>You need to enable JavaScript to run this app.</noscript>

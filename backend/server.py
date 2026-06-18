@@ -173,6 +173,18 @@ class DealerIn(BaseModel):
 class VideoIn(BaseModel):
     title: str
     youtube_url: str = ""
+
+
+class ContactMessageIn(BaseModel):
+    name: str
+    email: EmailStr
+    subject: str
+    message: str
+    consent: bool = False
+
+
+class ContactMessageUpdate(BaseModel):
+    status: Optional[str] = None  # "unread" | "read"
     video_url: str = ""  # direct MP4 URL for reels auto-play
     thumbnail: str = ""
     is_active: bool = True
@@ -760,6 +772,67 @@ async def admin_get_leads(_: dict = Depends(get_admin_user)):
 @api.delete("/admin/leads/{lead_id}")
 async def admin_delete_lead(lead_id: str, _: dict = Depends(get_admin_user)):
     await db.leads.delete_one({"id": lead_id})
+    return {"ok": True}
+
+
+# ---------- CONTACT MESSAGES ----------
+@api.post("/contact", status_code=201)
+async def submit_contact(req: ContactMessageIn):
+    """Public — Contact Us form submission."""
+    doc = {
+        "id": str(uuid.uuid4()),
+        "name": req.name.strip(),
+        "email": req.email,
+        "subject": req.subject.strip(),
+        "message": req.message.strip(),
+        "consent": bool(req.consent),
+        "status": "unread",
+        "created_at": now_iso(),
+        "updated_at": now_iso(),
+    }
+    if not doc["name"] or not doc["subject"] or not doc["message"]:
+        raise HTTPException(400, "Name, subject and message are required")
+    await db.contact_messages.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api.get("/admin/messages")
+async def admin_list_messages(
+    status: Optional[str] = None,
+    q: Optional[str] = None,
+    _: dict = Depends(get_admin_user),
+):
+    query: Dict[str, Any] = {}
+    if status in ("read", "unread"):
+        query["status"] = status
+    if q:
+        query["$or"] = [
+            {"name": {"$regex": q, "$options": "i"}},
+            {"email": {"$regex": q, "$options": "i"}},
+            {"subject": {"$regex": q, "$options": "i"}},
+        ]
+    items = await db.contact_messages.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
+    unread = await db.contact_messages.count_documents({"status": "unread"})
+    return {"items": items, "unread_count": unread, "total": len(items)}
+
+
+@api.put("/admin/messages/{mid}")
+async def admin_update_message(mid: str, req: ContactMessageUpdate, _: dict = Depends(get_admin_user)):
+    update: Dict[str, Any] = {"updated_at": now_iso()}
+    if req.status in ("read", "unread"):
+        update["status"] = req.status
+    if len(update) == 1:
+        raise HTTPException(400, "Nothing to update")
+    res = await db.contact_messages.update_one({"id": mid}, {"$set": update})
+    if res.matched_count == 0:
+        raise HTTPException(404, "Message not found")
+    return await db.contact_messages.find_one({"id": mid}, {"_id": 0})
+
+
+@api.delete("/admin/messages/{mid}")
+async def admin_delete_message(mid: str, _: dict = Depends(get_admin_user)):
+    await db.contact_messages.delete_one({"id": mid})
     return {"ok": True}
 
 
