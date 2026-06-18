@@ -23,6 +23,7 @@ import AuthPages from "@/pages/AuthPages";
 import ProfilePage from "@/pages/ProfilePage";
 import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 import ContactPage from "@/pages/ContactPage";
+import YouTubeHubPage from "@/pages/YouTubeHubPage";
 import AdminPanel from "@/pages/AdminPanel";
 
 // Detect if we're on the admin subdomain (admin.servallbikes.in)
@@ -86,6 +87,7 @@ const PublicRoutes = () => (
         <Route path="/news" element={<Shell><NewsPage /></Shell>} />
         <Route path="/news/:slug" element={<Shell><NewsDetailPage /></Shell>} />
         <Route path="/contact" element={<Shell><ContactPage /></Shell>} />
+        <Route path="/youtube-hub" element={<Shell><YouTubeHubPage /></Shell>} />
         <Route path="/login" element={<Shell><AuthPages mode="login" /></Shell>} />
         <Route path="/signup" element={<Shell><AuthPages mode="signup" /></Shell>} />
         <Route path="/profile" element={<Shell><ProfilePage /></Shell>} />

@@ -1,0 +1,56 @@
+{
+  "summary": "Iteration 3 — FULL QA pass for Servall Bikes. All 3 user-reported bug fixes VERIFIED working: (a) /youtube-hub dedicated page renders with hero, iframe grid, and 'Open on YouTube' links; (b) Navbar 'YouTube Hub' link href is /youtube-hub (no #anchor) and turns active-red on that route; (c) Home navigation from /bikes 5x rapid succession — reels-section stayed mounted every time (race-condition guard works). Backend: 48/48 pytest tests pass (40 regression + 8 new in test_iter3_fullqa.py covering max-10 YT server guard, contact validation, admin messages mark-read/unread/delete, image upload + public retrieval). Frontend: All 12 public pages (/, /bikes, /bikes/<id>, /compare, /emi, /dealers, /news, /contact, /youtube-hub, /login, /signup, /privacy-policy) return HTTP 200. SEO meta (title, og, twitter, canonical) present. robots.txt correctly blocks /admin/, /auth/, /api/. Mobile (390px) hamburger + mobile menu with Home + YouTube Hub links work. Tablet (768) hamburger, Desktop (1280) primary-nav, all responsive breakpoints OK. Admin login flow + /admin -> /auth/secure-gate redirect works. All 11 admin modules present and clickable (Dashboard, Manage Bikes, Manage News, Manage Branches, Manage Videos, YouTube Hub, Contact Messages, Site CMS, Instagram API, Leads, Settings). gtag bootstrap properly hostname-gated (returns early if host != servallbikes.in). Zero real console errors. Production-ready for deployment.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Homepage console",
+        "issues": [
+          "Carried-over Mixed Content warning (non-blocking): stored CMS image URL 'http://smart-bike-search.cluster-5.preview.emergentcf.cloud/uploads/images/cc7530e1ff294a9ab063874ccd1a0da5.png' is loaded over HTTP from an HTTPS page; browser auto-upgrades but emits warning. Same as iteration_2 — recommend storing protocol-relative or HTTPS URLs."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_youtube_hub.py",
+    "/app/backend/tests/test_iter3_fullqa.py",
+    "/app/test_reports/pytest/iter3_regression.xml",
+    "/app/test_reports/pytest/iter3_fullqa.xml"
+  ],
+  "action_items": [
+    "(Optional, low priority) Normalize the stored CMS image URL referenced via the Mixed Content warning — update it to https:// or protocol-relative in the DB / Site CMS module.",
+    "(Optional cleanup) DRY refactor of auto-thumbnail derivation logic duplicated between admin_create_video and admin_update_video in /app/backend/server.py."
+  ],
+  "critical_code_review_comments": [
+    "FIX (a) /youtube-hub page (YouTubeHubPage.jsx): items state with 3-phase null/empty/array correctly differentiates loading vs empty vs ready; iframes use sandbox + lazy loading; max-10 slice + latest-first sort applied client-side; all data-testid present (youtube-hub-page, yt-page-loading, yt-page-empty, yt-page-card-*, yt-page-title-*, yt-page-launch-*).",
+    "FIX (b) Navbar.jsx NAV_LINKS YouTube Hub entry to '/youtube-hub' verified at runtime — href attribute = /youtube-hub (no '#'). NavLink isActive flag turns text-[#E31837] on that route.",
+    "FIX (c) HomePage.jsx ReelsMarquee guard changed to 'live_videos_enabled === false' so undefined/null during initial SettingsContext fetch keeps reels visible — verified by 5x rapid /bikes -> Home navigation; reels-section count stayed 1 on every iteration.",
+    "Server-side max-10 YouTube enforcement (server.py:851-854) verified: 11th POST returns HTTP 400 with message 'Maximum 10 YouTube videos allowed. Delete one first.' Closes the bypass-vector flagged in iteration_2.",
+    "Image upload endpoint POST /api/admin/upload-image: writes to /api/uploads/images/<uuid>.<ext>, returns {url, path, size}; public GET works; rejects non-allowed ext with HTTP 400; requires admin auth.",
+    "Contact validation: bad email -> 422; missing required fields -> 422 (Pydantic).",
+    "Admin messages PUT status=read/unread + DELETE all work end-to-end.",
+    "gtag bootstrap in index.html correctly gated: 'if (!isProd) return;' where isProd = host == servallbikes.in. The doubleclick.net requests captured during testing originate from the YouTube embed iframe (standard YT ad pings) — NOT from our gtag code.",
+    "robots.txt: User-agent: * Allow: / + Disallow: /auth/ /admin/ /api/ — correctly configured.",
+    "SEO meta tags present in index.html: og:type, og:title, og:description, og:url (servallbikes.in), og:site_name, twitter:card, twitter:title, twitter:description, link rel='canonical'.",
+    "No _id leakage in any tested endpoint (re-verified via test_videos_public + GET /api/bikes)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter3_fullqa.py (created — 8 new tests)"
+  ],
+  "success_rate": {
+    "backend": "100% (48/48 pytest tests passing — 40 regression + 8 new full-QA)",
+    "frontend": "100% (all 3 bug fixes verified, all public pages 200, responsive 390/768/1280 verified, admin login + modules verified)"
+  },
+  "test_credentials": "Admin: admin@servallbikes.com / Admin@123 — works. User: user@servallbikes.com / User@123 — works.",
+  "seed_data_creation": "test_iter3_fullqa.py creates: (1) up to 10 ephemeral YouTube videos to test max-10 cap (all deleted in finally block); (2) 1 contact message for lifecycle test (deleted after assertions); (3) 1 PNG image uploaded — left in /api/uploads/images/* for harmless persistence verification. No leftover test data in production-critical collections.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Three backend test files now: backend_test.py (30 tests), test_youtube_hub.py (10 tests), test_iter3_fullqa.py (8 tests). Run with: pytest /app/backend/tests/ -v --tb=short. Frontend race-condition fix on Reels lives in HomePage.jsx line 284 — never regress the 'live_videos_enabled === false' explicit comparison (truthy check would hide reels during initial settings fetch). Production-readiness checks all green; only carried-over Mixed Content warning remains (stored asset URL — CMS data, not code).",
+  "production_readiness_verdict": "READY FOR DEPLOYMENT — all critical paths green; gtag/Ads correctly gated to servallbikes.in production hostname; robots.txt blocks privileged paths; admin routing secured via /auth/secure-gate redirect; max-10 YT cap enforced server-side."
+}

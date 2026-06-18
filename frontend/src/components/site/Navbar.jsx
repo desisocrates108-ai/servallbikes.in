@@ -64,7 +64,7 @@ const NAV_LINKS = [
     { label: "Home", to: "/", icon: HomeIcon, end: true },
     { label: "Buy Bikes", to: "/bikes" },
     { label: "Locate Outlet", to: "/dealers" },
-    { label: "YouTube Hub", to: "/#youtube" },
+    { label: "YouTube Hub", to: "/youtube-hub" },
     { label: "Contact", to: "/contact" },
 ];
 

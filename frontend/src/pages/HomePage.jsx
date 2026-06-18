@@ -281,7 +281,7 @@ const ReelsMarquee = () => {
         });
     }, []);
 
-    if (!settings?.live_videos_enabled || reels.length === 0) return null;
+    if (settings?.live_videos_enabled === false || reels.length === 0) return null;
     const loop = [...reels, ...reels, ...reels];
 
     return (
