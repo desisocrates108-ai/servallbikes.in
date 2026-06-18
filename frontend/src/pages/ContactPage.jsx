@@ -55,7 +55,7 @@ const ContactPage = () => {
                             <div className="w-10 h-10 rounded-lg bg-[#E31837]/10 text-[#E31837] flex items-center justify-center"><Mail size={18} /></div>
                             <div>
                                 <p className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">Email</p>
-                                <a href="mailto:hello@servallbikes.in" className="text-sm font-bold hover:text-[#E31837] transition" data-testid="contact-email">hello@servallbikes.in</a>
+                                <a href="mailto:info@servall.in" className="text-sm font-bold hover:text-[#E31837] transition" data-testid="contact-email">info@servall.in</a>
                             </div>
                         </div>
                     </div>
@@ -63,8 +63,8 @@ const ContactPage = () => {
                         <div className="flex items-start gap-3">
                             <div className="w-10 h-10 rounded-lg bg-[#E31837]/10 text-[#E31837] flex items-center justify-center"><Phone size={18} /></div>
                             <div>
-                                <p className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">Phone</p>
-                                <a href="tel:+919876543210" className="text-sm font-bold hover:text-[#E31837] transition" data-testid="contact-phone">+91 98765 43210</a>
+                                <p className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">WhatsApp</p>
+                                <a href="https://wa.me/919005009500" target="_blank" rel="noopener noreferrer" className="text-sm font-bold hover:text-[#E31837] transition" data-testid="contact-phone">+91 90050 09500</a>
                             </div>
                         </div>
                     </div>

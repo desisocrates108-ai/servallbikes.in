@@ -37,15 +37,15 @@ const Footer = () => {
                     <ul className="space-y-2 text-sm text-[#a0a0a8]">
                         <li><Link to="/news" className="hover:text-white">News & Blogs</Link></li>
                         <li><Link to="/privacy-policy" className="hover:text-white" data-testid="footer-privacy">Privacy Policy</Link></li>
-                        <li><a href={`mailto:${s.support_email || ""}`} className="hover:text-white">Contact</a></li>
+                        <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
                     </ul>
                 </div>
 
                 <div>
                     <h4 className="font-display font-bold uppercase text-sm mb-4 tracking-wider">Get in Touch</h4>
                     <ul className="space-y-2 text-sm text-[#a0a0a8]">
-                        <li className="flex items-center gap-2"><Phone size={14} /> {s.support_phone || "+91 98765 43210"}</li>
-                        <li className="flex items-center gap-2"><Mail size={14} /> {s.support_email || "support@servallbikes.com"}</li>
+                        <li><a href="https://wa.me/919005009500" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-white" data-testid="footer-whatsapp"><Phone size={14} /> +91 90050 09500</a></li>
+                        <li><a href="mailto:info@servall.in" className="flex items-center gap-2 hover:text-white" data-testid="footer-email"><Mail size={14} /> info@servall.in</a></li>
                     </ul>
                     <div className="flex items-center gap-3 mt-4">
                         {s.social_instagram && (

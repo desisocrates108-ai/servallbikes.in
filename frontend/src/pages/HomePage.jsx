@@ -492,13 +492,20 @@ const HomePage = () => {
             const items = r.data.items || [];
             setShowcase(items);
             setFeatured(items);
-            const outlets = ["Valsad Hub", "Surat Main", "Vapi Outlet", "Ahmedabad Central"];
-            const yt = items.filter((b) => b.youtube_url).slice(0, 3).map((b, i) => ({
-                id: b.id, youtube_url: b.youtube_url,
-                title: `${b.name} Detailed Ride Review`, location: outlets[i % outlets.length],
-            }));
-            setYtItems(yt);
         });
+        // YouTube Hub: admin-managed videos under videos.section === "youtube"
+        api.get("/videos?section=youtube&is_active=true").then((r) => {
+            const items = (r.data || [])
+                .filter((v) => v.is_active && v.youtube_url)
+                .slice(0, 10)
+                .map((v) => ({
+                    id: v.id,
+                    youtube_url: v.youtube_url,
+                    title: v.title || "Servall Video",
+                    location: v.outletName || "Servall Channel",
+                }));
+            setYtItems(items);
+        }).catch(() => setYtItems([]));
         api.get("/bikes?is_upcoming=true&limit=6").then((r) => setUpcoming(r.data.items || []));
         api.get("/news?limit=3").then((r) => setNews(r.data || []));
     }, []);

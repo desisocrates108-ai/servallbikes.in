@@ -29,6 +29,7 @@ const Sidebar = () => {
                 <NavLink to="/auth/secure-gate/news" className={cls} data-testid="admin-nav-news"><Newspaper size={16} /> Manage News</NavLink>
                 <NavLink to="/auth/secure-gate/dealers" className={cls} data-testid="admin-nav-dealers"><MapPin size={16} /> Manage Branches</NavLink>
                 <NavLink to="/auth/secure-gate/videos" className={cls} data-testid="admin-nav-videos"><Video size={16} /> Manage Videos</NavLink>
+                <NavLink to="/auth/secure-gate/youtube" className={cls} data-testid="admin-nav-youtube"><Video size={16} /> YouTube Hub</NavLink>
                 <NavLink to="/auth/secure-gate/messages" className={cls} data-testid="admin-nav-messages"><Mail size={16} /> Contact Messages</NavLink>
                 <NavLink to="/auth/secure-gate/cms" className={cls} data-testid="admin-nav-cms"><FileText size={16} /> Site CMS</NavLink>
                 <NavLink to="/auth/secure-gate/instagram" className={cls} data-testid="admin-nav-instagram"><Instagram size={16} /> Instagram API</NavLink>
@@ -1282,6 +1283,150 @@ const InstagramSettingsModule = () => {
     );
 };
 
+/* ===== YouTube Hub Admin Module ===== */
+const YouTubeHubModule = () => {
+    const [videos, setVideos] = useState([]);
+    const [url, setUrl] = useState("");
+    const [title, setTitle] = useState("");
+    const [adding, setAdding] = useState(false);
+
+    const ytShortcode = (u) => {
+        if (!u) return null;
+        const m = u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+        return m ? m[1] : null;
+    };
+
+    const load = async () => {
+        const r = await api.get("/videos?section=youtube");
+        const items = (r.data || []).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+        setVideos(items);
+    };
+    useEffect(() => { load(); }, []);
+
+    const add = async () => {
+        const code = ytShortcode(url);
+        if (!code) return toast.error("Invalid YouTube URL — supported: youtube.com/watch?v=…, youtu.be/…, youtube.com/shorts/…");
+        if (videos.length >= 10) return toast.error("Maximum 10 videos allowed. Delete one first.");
+        setAdding(true);
+        try {
+            await api.post("/admin/videos", {
+                title: title.trim() || "Servall Video",
+                youtube_url: url.trim(),
+                video_url: "",
+                thumbnail: "",
+                is_active: true,
+                section: "youtube",
+            });
+            toast.success("Video added · live on homepage");
+            setUrl(""); setTitle("");
+            await load();
+        } catch { toast.error("Failed to add video"); }
+        finally { setAdding(false); }
+    };
+
+    const toggle = async (v) => {
+        await api.put(`/admin/videos/${v.id}`, { ...v, is_active: !v.is_active });
+        toast.success(v.is_active ? "Hidden from homepage" : "Live on homepage");
+        await load();
+    };
+
+    const remove = async (id) => {
+        if (!window.confirm("Delete this YouTube video?")) return;
+        await api.delete(`/admin/videos/${id}`);
+        toast.success("Removed");
+        await load();
+    };
+
+    const updateTitle = async (v, newTitle) => {
+        await api.put(`/admin/videos/${v.id}`, { ...v, title: newTitle });
+        await load();
+    };
+
+    return (
+        <div data-testid="admin-youtube-hub">
+            <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+                <div>
+                    <h1 className="font-display font-bold text-3xl">YouTube Hub</h1>
+                    <p className="text-sm text-[#7a7a84] mt-1">Paste YouTube URLs — they embed directly on the homepage. Latest first. Max 10.</p>
+                </div>
+                <span className="text-xs px-3 py-1 rounded-full bg-[#E31837]/10 text-[#E31837] font-black">{videos.length} / 10</span>
+            </div>
+
+            <div className="bike-card p-6 mb-5 border-2 border-[#E31837]/20">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div className="md:col-span-7">
+                        <label className="label">YouTube URL</label>
+                        <input
+                            type="text"
+                            value={url}
+                            onChange={(e) => setUrl(e.target.value)}
+                            placeholder="https://www.youtube.com/watch?v=…  or  https://youtu.be/…"
+                            className="input"
+                            data-testid="yt-url-input"
+                        />
+                    </div>
+                    <div className="md:col-span-3">
+                        <label className="label">Title (optional)</label>
+                        <input
+                            type="text"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            placeholder="Auto title"
+                            className="input"
+                            data-testid="yt-title-input"
+                        />
+                    </div>
+                    <div className="md:col-span-2 flex items-end">
+                        <button
+                            onClick={add}
+                            disabled={adding || videos.length >= 10}
+                            className="btn btn-primary w-full justify-center"
+                            data-testid="yt-add-btn"
+                        >
+                            <Plus size={14} /> {adding ? "Adding…" : "Add"}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {videos.length === 0 ? (
+                    <p className="col-span-full text-center text-zinc-400 py-12">No YouTube videos yet. Paste a URL above to get started.</p>
+                ) : videos.map((v) => {
+                    const code = ytShortcode(v.youtube_url);
+                    return (
+                        <div key={v.id} className="bike-card overflow-hidden" data-testid={`yt-row-${v.id}`}>
+                            <div className="aspect-video bg-zinc-900 relative">
+                                {code ? (
+                                    <iframe className="w-full h-full" src={`https://www.youtube.com/embed/${code}`} title={v.title} loading="lazy" allowFullScreen />
+                                ) : (
+                                    <div className="text-white text-xs flex items-center justify-center h-full">Invalid URL</div>
+                                )}
+                            </div>
+                            <div className="p-4 space-y-2">
+                                <input
+                                    type="text"
+                                    defaultValue={v.title}
+                                    onBlur={(e) => e.target.value !== v.title && updateTitle(v, e.target.value)}
+                                    className="input text-sm font-bold"
+                                    data-testid={`yt-title-${v.id}`}
+                                />
+                                <p className="text-[10px] text-zinc-400 font-mono truncate">{v.youtube_url}</p>
+                                <div className="flex gap-2 pt-1">
+                                    <button onClick={() => toggle(v)} className={`text-[10px] font-black uppercase px-3 py-1.5 rounded-full ${v.is_active ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-500"}`} data-testid={`yt-toggle-${v.id}`}>
+                                        {v.is_active ? "LIVE" : "Hidden"}
+                                    </button>
+                                    <button onClick={() => remove(v.id)} className="ml-auto text-[#E31837] hover:bg-red-50 p-1.5 rounded" data-testid={`yt-delete-${v.id}`}><Trash2 size={14} /></button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
 /* ===== Contact Messages Module ===== */
 const ManageMessages = () => {
     const [data, setData] = useState({ items: [], unread_count: 0, total: 0 });
@@ -1459,6 +1604,7 @@ const AdminPanel = () => {
                     <Route path="news" element={<ManageNews />} />
                     <Route path="dealers" element={<ManageDealers />} />
                     <Route path="videos" element={<ManageVideos />} />
+                    <Route path="youtube" element={<YouTubeHubModule />} />
                     <Route path="messages" element={<ManageMessages />} />
                     <Route path="cms" element={<SiteCMS />} />
                     <Route path="instagram" element={<InstagramSettingsModule />} />
