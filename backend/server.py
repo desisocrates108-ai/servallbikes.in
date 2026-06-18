@@ -847,6 +847,11 @@ async def admin_update_settings(payload: Dict[str, Any], _: dict = Depends(get_a
 @api.post("/admin/videos")
 async def admin_create_video(req: VideoIn, _: dict = Depends(get_admin_user)):
     doc = req.model_dump()
+    # Hard limit: max 10 videos per section (product rule)
+    if doc.get("section") == "youtube":
+        existing = await db.videos.count_documents({"section": "youtube"})
+        if existing >= 10:
+            raise HTTPException(status_code=400, detail="Maximum 10 YouTube videos allowed. Delete one first.")
     doc["id"] = str(uuid.uuid4())
     doc["created_at"] = now_iso()
     if not doc.get("thumbnail"):

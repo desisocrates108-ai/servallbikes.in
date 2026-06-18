@@ -76,10 +76,22 @@ Frontend code already detects `admin.*` hostname and:
 
 ## Backlog
 - WhatsApp filename overlay on MP4 reel cards
-- Dedicated YouTube Hub admin tab (paste URL → site)
 - Strip remaining `// Cinematic Logs` style eyebrow lines
 - Reply tracking (track if admin replied to a message)
-- Email notifications on new contact message
+- Email notifications on new contact message (Resend / SendGrid)
+- Normalize CMS-stored image URLs to HTTPS (Mixed-Content warning)
+- DRY: extract YouTube thumbnail auto-derive helper (server.py)
+
+## Recent Changelog
+- 2026-02 / Session 7 — YouTube Hub + Navbar/TopBar conversion polish:
+  - New `/auth/secure-gate/youtube` admin tab — paste YT URL, latest-first, max-10 hard cap (UI + server-side guard at POST /api/admin/videos)
+  - Auto-thumbnail derive from youtube_url (watch?v= / youtu.be / shorts)
+  - Toggle live/hidden + inline title edit + delete with confirm
+  - Homepage YouTubeHub fetches `videos?section=youtube&is_active=true`, top-10
+  - Navbar: explicit "Home" link with HomeIcon (active red on '/'); kept admin links hidden publicly
+  - TopBar: clickable WhatsApp `+91 90050 09500` → https://wa.me/919005009500 ; clickable email → mailto:info@servall.in
+  - `VideoIn` Pydantic schema verified end-to-end (title, youtube_url, video_url, thumbnail, is_active, section)
+  - Testing: 40/40 pytest backend pass + targeted frontend automation pass (iteration_2.json)
 
 ## Recent Changelog
 - 2026-02 / Session 6 — Admin separation + Contact Messages + Bike uploads + SEO:
