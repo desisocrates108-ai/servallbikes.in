@@ -83,6 +83,14 @@ Frontend code already detects `admin.*` hostname and:
 - DRY: extract YouTube thumbnail auto-derive helper (server.py)
 
 ## Recent Changelog
+- 2026-02 / Session 8 — Iteration 3 FULL QA + 3 user-reported bug fixes:
+  - Created dedicated `/youtube-hub` page (YouTubeHubPage.jsx) listing only admin-uploaded YT videos (latest-first, max 10), with loading + empty + ready 3-phase state
+  - Updated Navbar `YouTube Hub` link from `/#youtube` (anchor scroll) to `/youtube-hub` (separate route)
+  - Hardened ReelsMarquee guard to `live_videos_enabled === false` so race during SettingsContext fetch no longer hides reels on Home navigation
+  - Cleaned 3 legacy `section=null` videos from DB
+  - 48/48 backend pytest pass, all 12 public pages 200, mobile/tablet/desktop responsive verified
+  - production_readiness_verdict: READY FOR DEPLOYMENT
+
 - 2026-02 / Session 7 — YouTube Hub + Navbar/TopBar conversion polish:
   - New `/auth/secure-gate/youtube` admin tab — paste YT URL, latest-first, max-10 hard cap (UI + server-side guard at POST /api/admin/videos)
   - Auto-thumbnail derive from youtube_url (watch?v= / youtu.be / shorts)
